@@ -4,6 +4,7 @@
   "tagline": "조건 맞는 숙소를 표 하나로 고르는 곳",
   "description": "후쿠오카·도쿄·오사카·방콕·나트랑 롱테일 숙소를 예산·역 거리·대욕장·수영장·인원 조건으로 비교합니다. 광고 문구 대신 단점과 주의점을 같이 적습니다.",
   "baseUrl": "https://stay-pick-guide.netlify.app",
+  "naverSiteVerification": "4bc9c4927ac6fd5a6254368365ed804f46564f98",
   "language": "ko",
   "locale": "ko-KR",
   "themeColor": "#2563EB",
