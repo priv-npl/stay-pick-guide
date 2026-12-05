@@ -242,6 +242,12 @@ tbody tr.is-filtered-out{display:none}
   .hotel{padding:24px}
   .filters{position:relative}
 }
+@media (max-width:639px){
+  .header-inner{height:auto;flex-direction:column;align-items:stretch;gap:6px;padding-top:8px;padding-bottom:6px;overflow:visible}
+  .site-nav{margin-left:0;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .site-nav::-webkit-scrollbar{display:none}
+  section[id],h2[id],article[id]{scroll-margin-top:100px}
+}
 @media (max-width:420px){
   .filter-group{grid-template-columns:1fr;gap:4px}
   .filter-label{padding-top:0}

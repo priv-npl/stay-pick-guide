@@ -46,6 +46,7 @@ function money(n, code) {
   const v = Math.round(n).toLocaleString('en-US');
   if (code === 'JPY') return `¥${v}`;
   if (code === 'THB') return `THB ${v}`;
+  if (code === 'TWD') return `NT$${v}`;
   if (code === 'USD') return `US$${v}`;
   if (code === 'VND') return `VND ${v}`;
   if (code === 'KRW') return `₩${v}`;
@@ -494,7 +495,7 @@ function renderHome() {
 ${header('')}
 <main class="wrap" id="main">
   <section class="hero home-hero">
-    <p class="eyebrow">일본 · 동남아 롱테일 숙소 비교</p>
+    <p class="eyebrow">일본 · 대만 · 동남아 롱테일 숙소 비교</p>
     <h1>검색 결과 100개 말고,<br>내 조건에 맞는 5곳만.</h1>
     <p class="lead">${esc(site.description)}</p>
     <p class="hero-meta small"><span class="badge">최종 업데이트 ${esc(site.updatedAt)}</span> <span class="muted">가이드 ${guides.length}곳 · 숙소 ${guides.reduce((n, g) => n + g.hotels.length, 0)}곳</span></p>
