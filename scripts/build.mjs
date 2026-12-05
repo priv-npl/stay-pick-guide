@@ -96,7 +96,17 @@ function head({ title, description, canonical, extra = '', jsonld = [] }) {
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(canonical)}">
-<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="robots" content="index,follow,max-image-preview:large">${
+  [
+    site.naverSiteVerification &&
+      `<meta name="naver-site-verification" content="${esc(site.naverSiteVerification)}">`,
+    site.googleSiteVerification &&
+      `<meta name="google-site-verification" content="${esc(site.googleSiteVerification)}">`,
+  ]
+    .filter(Boolean)
+    .map((t) => `\n${t}`)
+    .join('')
+}
 <meta name="theme-color" content="${site.themeColor}">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="${esc(site.siteName)}">
