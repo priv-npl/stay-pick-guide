@@ -354,7 +354,7 @@ function sourcesSection(guide) {
   return `<section class="sources" aria-labelledby="sources-title">
     <div class="section-head"><h2 id="sources-title">정보 확인 출처</h2></div>
     <ul class="source-list small">${lis}</ul>
-    <p class="small muted">${esc(site.methodology)}</p>
+    <p class="small muted">${esc(guide.methodologyNote || site.methodology)}</p>
   </section>`;
 }
 
