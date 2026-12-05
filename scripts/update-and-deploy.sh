@@ -56,7 +56,19 @@ echo "  site id: $SITE_ID"
 
 echo "[4/4] deploy (zip)"
 rm -f dist.zip
-(cd dist && zip -qr ../dist.zip .)
+if command -v zip >/dev/null 2>&1; then
+  (cd dist && zip -qr ../dist.zip .)
+else
+  python3 - <<'PY'
+import os, zipfile
+root = 'dist'
+with zipfile.ZipFile('dist.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+    for base, _, files in os.walk(root):
+        for f in files:
+            p = os.path.join(base, f)
+            z.write(p, os.path.relpath(p, root))
+PY
+fi
 RESP="$(curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/zip" \
   --data-binary @dist.zip "https://api.netlify.com/api/v1/sites/$SITE_ID/deploys")"
 DEPLOY_ID="$(printf '%s' "$RESP" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);if(!j.id){console.error(JSON.stringify(j));process.exit(1)}console.log(j.id)})')"
