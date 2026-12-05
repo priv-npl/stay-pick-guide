@@ -1,0 +1,595 @@
+#!/usr/bin/env node
+/**
+ * stay-pick-guide 빌드 스크립트
+ * data/site.json, data/affiliate.json, data/guides/*.json 만 읽어서
+ * dist/ 아래에 HTML·sitemap.xml·robots.txt·404.html을 만든다.
+ * 외부 패키지 의존 없음 (Node 18+).
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+const DIST = path.join(ROOT, 'dist');
+const DATA = path.join(ROOT, 'data');
+
+const site = readJson(path.join(DATA, 'site.json'));
+const affiliate = readJson(path.join(DATA, 'affiliate.json'));
+const guideDir = path.join(DATA, 'guides');
+const guides = fs
+  .readdirSync(guideDir)
+  .filter((f) => f.endsWith('.json'))
+  .map((f) => readJson(path.join(guideDir, f)))
+  .sort((a, b) => (a.order || 0) - (b.order || 0));
+
+/* ---------- helpers ---------- */
+function readJson(p) {
+  return JSON.parse(fs.readFileSync(p, 'utf8'));
+}
+function esc(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+function won(n) {
+  return n.toLocaleString('ko-KR');
+}
+function krwCompact(n) {
+  // 156000 -> "약 15만 6천원" 대신 반올림한 만원 단위
+  const man = Math.round(n / 10000);
+  return `약 ${man.toLocaleString('ko-KR')}만원`;
+}
+function money(n, code) {
+  const v = Math.round(n).toLocaleString('en-US');
+  if (code === 'JPY') return `¥${v}`;
+  if (code === 'THB') return `THB ${v}`;
+  if (code === 'USD') return `US$${v}`;
+  if (code === 'VND') return `VND ${v}`;
+  if (code === 'KRW') return `₩${v}`;
+  return `${code} ${v}`;
+}
+function krwOf(n, code) {
+  const rate = site.fx[code];
+  if (!rate) return null;
+  return Math.round(n * rate);
+}
+function priceRange(h) {
+  const from = money(h.priceFrom, h.currency);
+  const to = money(h.priceTo, h.currency);
+  const krwFrom = krwOf(h.priceFrom, h.currency);
+  const krwTo = krwOf(h.priceTo, h.currency);
+  const krw =
+    krwFrom && krwTo ? `${krwCompact(krwFrom)}~${krwCompact(krwTo)}` : '';
+  return { text: `${from}~${to}`, krw };
+}
+function tripLink(guide, hotel) {
+  const base = affiliate.baseUrl
+    .replace('{citySlug}', guide.city.slug)
+    .replace('{cityId}', guide.city.id);
+  const params = [];
+  if (affiliate.allianceId && affiliate.sid) {
+    params.push(`allianceid=${encodeURIComponent(affiliate.allianceId)}`);
+    params.push(`sid=${encodeURIComponent(affiliate.sid)}`);
+    if (affiliate.ouid) params.push(`ouid=${encodeURIComponent(affiliate.ouid)}`);
+    params.push(`trip_sub1=${encodeURIComponent(`${affiliate.subIdPrefix || 'staypick'}-${guide.slug}-${hotel.id}`)}`);
+  }
+  return params.length ? `${base}?${params.join('&')}` : base;
+}
+function tagLabels(tags = []) {
+  const map = { onsen: '대욕장·온천', pool: '수영장', sauna: '사우나', family: '가족실', kitchen: '주방', beach: '비치프론트' };
+  return tags.map((t) => map[t] || t);
+}
+function jsonLd(obj) {
+  return `<script type="application/ld+json">${JSON.stringify(obj)}</script>`;
+}
+
+/* ---------- head / layout ---------- */
+function head({ title, description, canonical, extra = '', jsonld = [] }) {
+  return `<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${esc(canonical)}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="${site.themeColor}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="${esc(site.siteName)}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${esc(canonical)}">
+<meta property="og:locale" content="${site.locale}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="/assets/style.css">
+${extra}${jsonld.join('\n')}
+</head>`;
+}
+
+function header(active) {
+  const nav = guides
+    .map(
+      (g) =>
+        `<a class="nav-link${active === g.slug ? ' is-active' : ''}" href="/${g.slug}/">${esc(g.navLabel)}</a>`
+    )
+    .join('');
+  return `<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="${esc(site.siteName)} 홈">
+      <svg class="brand-mark" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="7" fill="#2563EB"/><path d="M7 17.5V9.5l6 4 6-4v8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>${esc(site.siteName)}</span>
+    </a>
+    <nav class="site-nav" aria-label="가이드 목록">${nav}</nav>
+  </div>
+</header>`;
+}
+
+function footer() {
+  const links = guides
+    .map((g) => `<li><a href="/${g.slug}/">${esc(g.title.split('—')[0].trim())}</a></li>`)
+    .join('');
+  return `<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <p class="footer-brand">${esc(site.siteName)} <span class="muted">${esc(site.siteNameEn)}</span></p>
+        <p class="muted small">${esc(site.tagline)}</p>
+      </div>
+      <div>
+        <p class="footer-head">가이드</p>
+        <ul class="footer-list">${links}</ul>
+      </div>
+      <div>
+        <p class="footer-head">운영 원칙</p>
+        <ul class="footer-list">
+          <li><a href="/#method">조사·검증 기준</a></li>
+          <li><a href="/#disclosure">제휴 고지</a></li>
+          <li><a href="/sitemap.xml">사이트맵</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="disclosure-box small">${esc(site.disclosure)}</p>
+    <p class="muted small">최종 업데이트 ${esc(site.updatedAt)} · ${esc(site.author)} · 가격·운영 정보는 변동될 수 있으니 예약 전 호텔 공지와 예약 사이트에서 다시 확인하세요.</p>
+  </div>
+</footer>`;
+}
+
+function breadcrumb(items) {
+  const lis = items
+    .map((it, i) =>
+      i === items.length - 1
+        ? `<li aria-current="page">${esc(it.name)}</li>`
+        : `<li><a href="${esc(it.url)}">${esc(it.name)}</a></li>`
+    )
+    .join('');
+  return `<nav class="breadcrumb" aria-label="위치"><ol>${lis}</ol></nav>`;
+}
+
+/* ---------- page pieces ---------- */
+function quickPicks(guide) {
+  const byId = Object.fromEntries(guide.hotels.map((h) => [h.id, h]));
+  const cards = guide.quickPicks
+    .map((p) => {
+      const h = byId[p.hotelId];
+      if (!h) return '';
+      return `<li class="pick">
+        <span class="pick-label">${esc(p.label)}</span>
+        <a class="pick-name" href="#h-${esc(h.id)}">${esc(h.name)}</a>
+        <span class="pick-reason">${esc(p.reason)}</span>
+      </li>`;
+    })
+    .join('');
+  return `<section class="summary" aria-labelledby="summary-title">
+    <h2 id="summary-title" class="summary-title">한 줄 결론 — 예산별·동행별 1순위</h2>
+    <ul class="pick-list">${cards}</ul>
+    <p class="summary-foot small muted">${esc(guide.summaryNote || '')}</p>
+  </section>`;
+}
+
+function filterBar(guide) {
+  const f = site.filters;
+  const group = (key) => {
+    const conf = f[key];
+    const label = (guide.filterLabels && guide.filterLabels[key]) || conf.label;
+    const chips = conf.options
+      .map(
+        (o, i) =>
+          `<button type="button" class="chip${i === 0 ? ' is-on' : ''}" data-filter="${key}" data-value="${o.key}" aria-pressed="${i === 0 ? 'true' : 'false'}">${esc(o.label)}</button>`
+      )
+      .join('');
+    return `<div class="filter-group" role="group" aria-label="${esc(label)}">
+      <span class="filter-label">${esc(label)}</span>
+      <div class="chips">${chips}</div>
+    </div>`;
+  };
+  return `<section class="filters" id="filters" aria-label="조건별 필터">
+    <div class="filters-head">
+      <h2 class="filters-title">조건으로 좁히기</h2>
+      <p class="filters-count" id="filter-count" aria-live="polite">${guide.hotels.length}곳 표시 중</p>
+    </div>
+    ${group('budget')}${group('walk')}${group('amenity')}${group('party')}
+    <div class="filters-foot">
+      <button type="button" class="reset" id="filter-reset">조건 초기화</button>
+      <span class="small muted">가격은 2인 1박 기준 예상 하한가입니다. 3~4인 객실은 1인당 요금이 달라집니다.</span>
+    </div>
+  </section>`;
+}
+
+function table(guide) {
+  const rows = guide.hotels
+    .map((h) => {
+      const p = priceRange(h);
+      return `<tr data-hotel="${esc(h.id)}" data-krw="${krwOf(h.priceFrom, h.currency) || 0}" data-walk="${h.walk}" data-tags="${esc((h.tags || []).join(' '))}" data-guests="${h.maxGuests || 2}">
+        <th scope="row"><a href="#h-${esc(h.id)}">${esc(h.name)}</a><span class="row-local">${esc(h.nameLocal || '')}</span></th>
+        <td class="num">${h.walk}분</td>
+        <td class="num"><strong>${esc(p.text)}</strong><span class="row-sub">${esc(p.krw)}</span></td>
+        <td>${esc((h.strengths || []).slice(0, 2).join(' · '))}</td>
+        <td class="caution">${esc((h.weaknesses || [])[0] || '')}</td>
+        <td>${esc(h.bestFor)}</td>
+      </tr>`;
+    })
+    .join('');
+  return `<section class="compare" aria-labelledby="compare-title">
+    <div class="section-head">
+      <h2 id="compare-title">비교표</h2>
+      <p class="small muted">표는 옆으로 밀어서 볼 수 있습니다. 가격은 2인 1박 예상 범위(세금 포함, 조식 별도일 수 있음)입니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="숙소 비교표">
+      <table>
+        <caption class="sr-only">${esc(guide.title)} 비교표</caption>
+        <thead>
+          <tr>
+            <th scope="col">숙소</th>
+            <th scope="col">${esc(guide.walkHeader || '역 도보')}</th>
+            <th scope="col">1박 예상가</th>
+            <th scope="col">핵심 강점</th>
+            <th scope="col">솔직한 단점</th>
+            <th scope="col">이런 분께</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </section>`;
+}
+
+function hotelCard(guide, h, index) {
+  const p = priceRange(h);
+  const tags = tagLabels(h.tags)
+    .map((t) => `<span class="tag">${esc(t)}</span>`)
+    .join('');
+  const strengths = (h.strengths || []).map((s) => `<li>${esc(s)}</li>`).join('');
+  const weaknesses = (h.weaknesses || []).map((w) => `<li>${esc(w)}</li>`).join('');
+  const link = tripLink(guide, h);
+  return `<article class="hotel" id="h-${esc(h.id)}" data-hotel="${esc(h.id)}" data-krw="${krwOf(h.priceFrom, h.currency) || 0}" data-walk="${h.walk}" data-tags="${esc((h.tags || []).join(' '))}" data-guests="${h.maxGuests || 2}">
+    <header class="hotel-head">
+      <p class="hotel-rank">${String(index + 1).padStart(2, '0')}</p>
+      <div>
+        <h3 class="hotel-name">${esc(h.name)}</h3>
+        <p class="hotel-local">${esc(h.nameLocal || '')} · ${esc(h.area || '')}</p>
+      </div>
+    </header>
+    <dl class="hotel-facts">
+      <div><dt>역 도보</dt><dd>${esc(h.walkNote || `${h.walk}분`)}</dd></div>
+      <div><dt>1박 예상가</dt><dd><strong>${esc(p.text)}</strong> <span class="muted small">${esc(p.krw)}</span><br><span class="small muted">${esc(h.priceBasis || '')}</span></dd></div>
+      <div><dt>객실</dt><dd>${esc(h.rooms || '')}</dd></div>
+    </dl>
+    <div class="tags">${tags}</div>
+    <div class="proscons">
+      <div>
+        <p class="list-title good">좋은 점</p>
+        <ul class="pros">${strengths}</ul>
+      </div>
+      <div>
+        <p class="list-title bad">감수할 점</p>
+        <ul class="cons">${weaknesses}</ul>
+      </div>
+    </div>
+    <p class="bestfor"><strong>이런 분께 맞습니다.</strong> ${esc(h.bestFor)}</p>
+    ${h.note ? `<p class="hotel-note small">${esc(h.note)}</p>` : ''}
+    <div class="hotel-cta">
+      <a class="cta" href="${esc(link)}" target="_blank" rel="sponsored nofollow noopener">트립닷컴에서 ${esc(guide.city.name)} 숙소 확인하기</a>
+      ${h.source ? `<a class="source-link small" href="${esc(h.source.url)}" target="_blank" rel="nofollow noopener">근거: ${esc(h.source.label)}</a>` : ''}
+    </div>
+  </article>`;
+}
+
+function hotelList(guide) {
+  return `<section class="hotels" aria-labelledby="hotels-title">
+    <div class="section-head">
+      <h2 id="hotels-title">숙소별 상세</h2>
+      <p class="small muted">장점만 늘어놓지 않았습니다. 실제 후기에서 반복되는 불편은 '감수할 점'에 적었습니다.</p>
+    </div>
+    <div class="hotel-grid">${guide.hotels.map((h, i) => hotelCard(guide, h, i)).join('')}</div>
+  </section>`;
+}
+
+function tipsSection(guide) {
+  const items = guide.tips
+    .map(
+      (t, i) => `<li class="tip">
+        <p class="tip-title"><span class="tip-no">${i + 1}</span>${esc(t.title)}</p>
+        <p class="tip-body">${esc(t.body)}</p>
+      </li>`
+    )
+    .join('');
+  return `<section class="tips" aria-labelledby="tips-title">
+    <div class="section-head"><h2 id="tips-title">${esc(guide.tipsTitle || '예약 전에 알아두면 좋은 것')}</h2></div>
+    <ol class="tip-list">${items}</ol>
+  </section>`;
+}
+
+function faqSection(guide) {
+  const items = guide.faq
+    .map(
+      (f) => `<details class="faq-item">
+        <summary>${esc(f.q)}</summary>
+        <p>${esc(f.a)}</p>
+      </details>`
+    )
+    .join('');
+  return `<section class="faq" aria-labelledby="faq-title">
+    <div class="section-head"><h2 id="faq-title">자주 묻는 질문</h2></div>
+    ${items}
+  </section>`;
+}
+
+function sourcesSection(guide) {
+  if (!guide.sources || !guide.sources.length) return '';
+  const lis = guide.sources
+    .map(
+      (s) =>
+        `<li><a href="${esc(s.url)}" target="_blank" rel="nofollow noopener">${esc(s.label)}</a></li>`
+    )
+    .join('');
+  return `<section class="sources" aria-labelledby="sources-title">
+    <div class="section-head"><h2 id="sources-title">정보 확인 출처</h2></div>
+    <ul class="source-list small">${lis}</ul>
+    <p class="small muted">${esc(site.methodology)}</p>
+  </section>`;
+}
+
+function otherGuides(guide) {
+  const others = guides.filter((g) => g.slug !== guide.slug).slice(0, 4);
+  const cards = others
+    .map(
+      (g) => `<a class="mini-guide" href="/${g.slug}/">
+        <span class="mini-region">${esc(g.region)}</span>
+        <span class="mini-title">${esc(g.navLabel)}</span>
+        <span class="mini-lead">${esc(g.shortLead || '')}</span>
+      </a>`
+    )
+    .join('');
+  return `<section class="more" aria-labelledby="more-title">
+    <div class="section-head"><h2 id="more-title">다른 지역 비교</h2></div>
+    <div class="mini-grid">${cards}</div>
+  </section>`;
+}
+
+/* ---------- guide page ---------- */
+function renderGuide(guide) {
+  const canonical = `${site.baseUrl}/${guide.slug}/`;
+  const title = guide.metaTitle || `${guide.title} | ${site.siteName}`;
+  const bc = [
+    { name: site.siteName, url: `${site.baseUrl}/` },
+    { name: guide.navLabel, url: canonical },
+  ];
+  const faqLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: guide.faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  };
+  const listLd = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: guide.title,
+    itemListElement: guide.hotels.map((h, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: h.name,
+      url: `${canonical}#h-${h.id}`,
+    })),
+  };
+  const breadcrumbLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: bc.map((b, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: b.name,
+      item: b.url,
+    })),
+  };
+
+  const html = `${head({ title, description: guide.description, canonical, jsonld: [jsonLd(faqLd), jsonLd(listLd), jsonLd(breadcrumbLd)] })}
+<body>
+${header(guide.slug)}
+<main class="wrap" id="main">
+  ${breadcrumb(bc)}
+  <section class="hero">
+    <p class="eyebrow">${esc(guide.region)} · ${esc(guide.city.name)}</p>
+    <h1>${esc(guide.title)}</h1>
+    <p class="lead">${esc(guide.lead)}</p>
+    <p class="hero-meta small"><span class="badge">조사 기준일 ${esc(guide.updated)}</span> <span class="muted">${esc(guide.heroNote || '')}</span></p>
+  </section>
+  ${quickPicks(guide)}
+  ${filterBar(guide)}
+  ${table(guide)}
+  <p class="filter-empty" id="filter-empty" hidden>이 조건에 맞는 숙소가 없습니다. 예산이나 도보 조건을 한 단계 넓혀 보세요.</p>
+  ${hotelList(guide)}
+  ${tipsSection(guide)}
+  ${faqSection(guide)}
+  <section class="disclosure" id="disclosure">
+    <h2>제휴 고지</h2>
+    <p>${esc(site.disclosure)}</p>
+  </section>
+  ${sourcesSection(guide)}
+  ${otherGuides(guide)}
+</main>
+${footer()}
+<script src="/assets/app.js" defer></script>
+</body>
+</html>`;
+  return html;
+}
+
+/* ---------- home ---------- */
+function renderHome() {
+  const canonical = `${site.baseUrl}/`;
+  const cards = guides
+    .map(
+      (g) => `<a class="guide-card" href="/${g.slug}/">
+        <span class="guide-region">${esc(g.region)}</span>
+        <h3>${esc(g.title)}</h3>
+        <p>${esc(g.lead)}</p>
+        <span class="guide-meta">${g.hotels.length}곳 비교 · ${esc(g.updated)} 기준</span>
+      </a>`
+    )
+    .join('');
+  const itemListLd = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: `${site.siteName} 숙소 비교 가이드`,
+    itemListElement: guides.map((g, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: g.title,
+      url: `${site.baseUrl}/${g.slug}/`,
+    })),
+  };
+  const webSiteLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: site.siteName,
+    alternateName: site.siteNameEn,
+    url: `${site.baseUrl}/`,
+    inLanguage: site.language,
+    description: site.description,
+  };
+  const html = `${head({ title: `${site.siteName} — ${site.tagline}`, description: site.description, canonical, jsonld: [jsonLd(webSiteLd), jsonLd(itemListLd)] })}
+<body>
+${header('')}
+<main class="wrap" id="main">
+  <section class="hero home-hero">
+    <p class="eyebrow">일본 · 동남아 롱테일 숙소 비교</p>
+    <h1>검색 결과 100개 말고,<br>내 조건에 맞는 5곳만.</h1>
+    <p class="lead">${esc(site.description)}</p>
+    <p class="hero-meta small"><span class="badge">최종 업데이트 ${esc(site.updatedAt)}</span> <span class="muted">가이드 ${guides.length}곳 · 숙소 ${guides.reduce((n, g) => n + g.hotels.length, 0)}곳</span></p>
+  </section>
+  <section class="guide-grid-section" aria-labelledby="guides-title">
+    <div class="section-head"><h2 id="guides-title">지역별 비교 가이드</h2></div>
+    <div class="guide-grid">${cards}</div>
+  </section>
+  <section class="how" id="method">
+    <h2>이 사이트가 다른 점</h2>
+    <div class="how-grid">
+      <div class="how-item">
+        <p class="how-no">01</p>
+        <h3>단점을 먼저 씁니다</h3>
+        <p>역에서 몇 분인지, 대욕장이 진짜 있는지, 방이 좁은지. 실제 후기에서 반복되는 불만을 '감수할 점'에 그대로 적었습니다.</p>
+      </div>
+      <div class="how-item">
+        <p class="how-no">02</p>
+        <h3>조건으로 걸러 씁니다</h3>
+        <p>예산·도보 거리·대욕장·수영장·인원을 동시에 걸 수 있습니다. 표와 카드가 같이 걸러지므로 비교하다가 조건을 바꿔도 흐름이 끊기지 않습니다.</p>
+      </div>
+      <div class="how-item">
+        <p class="how-no">03</p>
+        <h3>가격은 범위로만</h3>
+        <p>1박 요금은 주말·성수기·환율에 따라 두 배 넘게 움직입니다. 그래서 한 점의 가격이 아니라 실제 예약 사이트에서 확인한 하한~상한 범위를 제시합니다.</p>
+      </div>
+    </div>
+    <p class="small muted method-note">${esc(site.methodology)}</p>
+  </section>
+  <section class="disclosure" id="disclosure">
+    <h2>제휴 고지</h2>
+    <p>${esc(site.disclosure)}</p>
+  </section>
+</main>
+${footer()}
+<script src="/assets/app.js" defer></script>
+</body>
+</html>`;
+  return html;
+}
+
+/* ---------- 404 / sitemap / robots ---------- */
+function render404() {
+  return `${head({ title: `페이지를 찾을 수 없습니다 | ${site.siteName}`, description: '요청하신 페이지가 없습니다.', canonical: `${site.baseUrl}/404.html` })}
+<body>
+${header('')}
+<main class="wrap" id="main">
+  <section class="hero">
+    <p class="eyebrow">404</p>
+    <h1>페이지를 찾을 수 없습니다</h1>
+    <p class="lead">주소가 바뀌었거나 삭제된 페이지입니다. 아래 가이드에서 다시 찾아보세요.</p>
+  </section>
+  ${otherGuides({ slug: '' })}
+</main>
+${footer()}
+</body>
+</html>`;
+}
+function sitemap() {
+  const urls = [
+    `<url><loc>${site.baseUrl}/</loc><lastmod>${site.updatedAt}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>`,
+    ...guides.map(
+      (g) =>
+        `<url><loc>${site.baseUrl}/${g.slug}/</loc><lastmod>${g.updated}</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>`
+    ),
+  ].join('\n  ');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  ${urls}\n</urlset>\n`;
+}
+function robots() {
+  return `User-agent: *\nAllow: /\n\nSitemap: ${site.baseUrl}/sitemap.xml\n`;
+}
+
+/* ---------- write ---------- */
+function write(rel, content) {
+  const p = path.join(DIST, rel);
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, content, 'utf8');
+  return p;
+}
+function copyDir(src, dest) {
+  fs.mkdirSync(dest, { recursive: true });
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    const s = path.join(src, entry.name);
+    const d = path.join(dest, entry.name);
+    if (entry.isDirectory()) copyDir(s, d);
+    else fs.copyFileSync(s, d);
+  }
+}
+
+fs.rmSync(DIST, { recursive: true, force: true });
+fs.mkdirSync(DIST, { recursive: true });
+
+copyDir(path.join(ROOT, 'public'), DIST);
+write('index.html', renderHome());
+for (const g of guides) write(path.join(g.slug, 'index.html'), renderGuide(g));
+write('404.html', render404());
+write('sitemap.xml', sitemap());
+write('robots.txt', robots());
+
+const pages = guides.length + 1;
+console.log(`[build] ${pages} pages, ${guides.reduce((n, g) => n + g.hotels.length, 0)} hotels -> dist/`);
+console.log(`[build] sitemap: ${site.baseUrl}/sitemap.xml`);
+if (!affiliate.allianceId) {
+  console.log('[build] affiliate.allianceId 비어 있음 → 트립닷컴 공식 도시 검색 URL로 생성');
+} else {
+  console.log(`[build] affiliate ON (allianceId=${affiliate.allianceId}, sid=${affiliate.sid})`);
+}

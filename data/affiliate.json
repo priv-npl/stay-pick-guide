@@ -1,0 +1,12 @@
+{
+  "provider": "trip.com",
+  "locale": "ko-KR",
+  "currency": "KRW",
+  "allianceId": "",
+  "sid": "",
+  "ouid": "",
+  "subIdPrefix": "staypick",
+  "baseUrl": "https://kr.trip.com/hotels/{citySlug}-hotels-list-{cityId}/",
+  "note": "트립닷컴 파트너스 가입 후 allianceId와 sid만 채우고 'npm run build'를 실행하면 모든 숙소 버튼이 제휴 링크로 바뀝니다. allianceId가 비어 있으면 제휴 파라미터 없이 트립닷컴 공식 도시 검색 페이지로 연결됩니다.",
+  "howToBuildLink": "1) baseUrl의 {citySlug}·{cityId}를 가이드 데이터의 city 값으로 치환 2) allianceId가 있으면 ?allianceid=..&sid=..&ouid=..&trip_sub1={가이드slug} 추가 3) 없으면 파라미터 없이 공식 URL 그대로 사용"
+}

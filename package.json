@@ -1,0 +1,15 @@
+{
+  "name": "stay-pick-guide",
+  "version": "1.0.0",
+  "private": true,
+  "description": "롱테일 숙소 비교 정적 사이트 (일본·동남아) — 데이터 JSON만 고치면 빌드·배포까지",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs",
+    "deploy": "bash scripts/update-and-deploy.sh"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
