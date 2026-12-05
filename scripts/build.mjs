@@ -279,7 +279,7 @@ function hotelCard(guide, h, index) {
       </div>
     </header>
     <dl class="hotel-facts">
-      <div><dt>역 도보</dt><dd>${esc(h.walkNote || `${h.walk}분`)}</dd></div>
+      <div><dt>${esc(guide.walkHeader || '역 도보')}</dt><dd>${esc(h.walkNote || `${h.walk}분`)}</dd></div>
       <div><dt>1박 예상가</dt><dd><strong>${esc(p.text)}</strong> <span class="muted small">${esc(p.krw)}</span><br><span class="small muted">${esc(h.priceBasis || '')}</span></dd></div>
       <div><dt>객실</dt><dd>${esc(h.rooms || '')}</dd></div>
     </dl>
@@ -420,7 +420,7 @@ ${header(guide.slug)}
 <main class="wrap" id="main">
   ${breadcrumb(bc)}
   <section class="hero">
-    <p class="eyebrow">${esc(guide.region)} · ${esc(guide.city.name)}</p>
+    <p class="eyebrow">${esc(guide.region.includes(guide.city.name) ? guide.region : `${guide.region} · ${guide.city.name}`)}</p>
     <h1>${esc(guide.title)}</h1>
     <p class="lead">${esc(guide.lead)}</p>
     <p class="hero-meta small"><span class="badge">조사 기준일 ${esc(guide.updated)}</span> <span class="muted">${esc(guide.heroNote || '')}</span></p>
