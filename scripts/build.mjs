@@ -40,7 +40,7 @@ function won(n) {
 function krwCompact(n) {
   // 156000 -> "약 15만 6천원" 대신 반올림한 만원 단위
   const man = Math.round(n / 10000);
-  return `약 ${man.toLocaleString('ko-KR')}만원`;
+  return `${man.toLocaleString('ko-KR')}만원`;
 }
 function money(n, code) {
   const v = Math.round(n).toLocaleString('en-US');
@@ -62,7 +62,7 @@ function priceRange(h) {
   const krwFrom = krwOf(h.priceFrom, h.currency);
   const krwTo = krwOf(h.priceTo, h.currency);
   const krw =
-    krwFrom && krwTo ? `${krwCompact(krwFrom)}~${krwCompact(krwTo)}` : '';
+    krwFrom && krwTo ? `약 ${krwCompact(krwFrom)}~${krwCompact(krwTo)}` : '';
   return { text: `${from}~${to}`, krw };
 }
 function tripLink(guide, hotel) {
