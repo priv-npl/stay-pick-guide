@@ -94,9 +94,9 @@ ul,ol{margin:0;padding:0;list-style:none}
 .filters-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px}
 .filters-title{font-size:1rem;font-weight:800}
 .filters-count{font-size:.8rem;font-weight:700;color:var(--accent-dark)}
-.filter-group{display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:start;padding:9px 0;border-top:1px dashed var(--line-2)}
+.filter-group{display:grid;grid-template-columns:118px 1fr;gap:10px;align-items:start;padding:9px 0;border-top:1px dashed var(--line-2)}
 .filters-head+.filter-group{border-top:0}
-.filter-label{font-size:.78rem;font-weight:700;color:var(--ink-2);padding-top:7px}
+.filter-label{font-size:.78rem;font-weight:700;color:var(--ink-2);padding-top:7px;line-height:1.4}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{appearance:none;border:1px solid var(--line-2);background:#fff;color:var(--ink-2);padding:6px 12px;border-radius:999px;font:inherit;font-size:.82rem;cursor:pointer;transition:background .12s,border-color .12s,color .12s}
 .chip:hover{border-color:var(--accent)}
