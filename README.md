@@ -41,8 +41,9 @@ scripts/
 ```
 
 - 비어 있으면 `https://kr.trip.com/hotels/{도시}-hotels-list-{도시ID}/` 공식 검색 URL로 나갑니다.
-- 값이 있으면 위 URL 뒤에 `?allianceid=..&sid=..&ouid=..&trip_sub1={가이드}-{숙소}`가 자동으로 붙습니다.
+- 값이 있으면 위 URL 뒤에 `?Allianceid=..&SID=..(&ouid=..)&trip_sub1={가이드}-{숙소}`가 자동으로 붙습니다. 파라미터 표기(`Allianceid`/`SID`)는 트립닷컴 파트너스 링크 생성기가 내보내는 형식 그대로입니다.
 - `trip_sub1`으로 가이드·숙소별 유입을 구분할 수 있습니다.
+- 현재 계정: Alliance ID `11636157`, SID `337784007` (2026-12-07 승인).
 
 ## 배포
 
