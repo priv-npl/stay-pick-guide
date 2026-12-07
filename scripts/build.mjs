@@ -72,8 +72,9 @@ function tripLink(guide, hotel) {
     .replace('{cityId}', guide.city.id);
   const params = [];
   if (affiliate.allianceId && affiliate.sid) {
-    params.push(`allianceid=${encodeURIComponent(affiliate.allianceId)}`);
-    params.push(`sid=${encodeURIComponent(affiliate.sid)}`);
+    // 트립닷컴 파트너스 링크 생성기가 내보내는 표기(Allianceid / SID)를 그대로 사용
+    params.push(`Allianceid=${encodeURIComponent(affiliate.allianceId)}`);
+    params.push(`SID=${encodeURIComponent(affiliate.sid)}`);
     if (affiliate.ouid) params.push(`ouid=${encodeURIComponent(affiliate.ouid)}`);
     params.push(`trip_sub1=${encodeURIComponent(`${affiliate.subIdPrefix || 'staypick'}-${guide.slug}-${hotel.id}`)}`);
   }
