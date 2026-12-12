@@ -491,7 +491,61 @@ function renderHome() {
     inLanguage: site.language,
     description: site.description,
   };
-  const html = `${head({ title: `${site.siteName} — ${site.tagline}`, description: site.description, canonical, jsonld: [jsonLd(webSiteLd), jsonLd(itemListLd)] })}
+  const homeFaq = [
+    {
+      q: '1박 예상 가격은 어떤 기준으로 계산했나요?',
+      a: '각 가이드의 호텔 공식 안내와 주요 예약 사이트를 대조한 2인 1박 예상 하한~상한 범위입니다. 원화 환산은 2026년 12월 기준 환율(1엔=9.6원, 1바트=41원, 1대만달러=47원, 1달러=1,470원, 100동=5.6원)을 적용한 참고치이며, 실제 결제가는 성수기·주말·조식 포함 여부에 따라 달라집니다.',
+    },
+    {
+      q: '3~4인 가족이나 친구끼리 묵을 숙소는 어떻게 찾나요?',
+      a: '각 지역 가이드 상단 필터에서 인원 조건(3인 이상, 4인 이상)을 누르면 다인실·패밀리룸·레지던스를 지원하는 숙소만 표와 카드에서 동시에 걸러집니다. 특히 도쿄 신주쿠 가족 숙소와 다낭 미케비치 리조트 가이드에 4인 이상 객실 비중이 높습니다.',
+    },
+    {
+      q: '대욕장이나 수영장 유무는 어디서 확인하나요?',
+      a: '꼭 필요한 시설 필터에서 대욕장·온천, 수영장, 사우나를 고르면 해당 시설이 있는 숙소만 남습니다. 온천의 경우 천연 온천수인지 인공 온천탕인지, 문신 입장 제한이나 입욕세 별도 여부도 각 숙소 카드의 감수할 점에 함께 적었습니다.',
+    },
+    {
+      q: '제휴 링크가 있는데 단점이나 순위에 영향이 없나요?',
+      a: '제휴 수수료 여부와 관계없이 모든 숙소에 실제 후기에서 반복되는 단점과 주의점을 최소 1개 이상 명시합니다. 역 출구 도보 시간, 엘리베이터 대기, 주변 소음, 조식 대기처럼 예약 전 알아두면 좋은 조건을 비교표에서 바로 확인할 수 있습니다.',
+    },
+  ];
+  const homeFaqLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: homeFaq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  };
+  const overviewRows = guides
+    .map((g) => {
+      const minKrw = Math.min(...g.hotels.map((h) => krwOf(h.priceFrom, h.currency) || Infinity));
+      const maxKrw = Math.max(...g.hotels.map((h) => krwOf(h.priceTo, h.currency) || 0));
+      const minWalk = Math.min(...g.hotels.map((h) => h.walk));
+      const maxGuests = Math.max(...g.hotels.map((h) => h.maxGuests || 2));
+      const tagSet = [...new Set(g.hotels.flatMap((h) => h.tags || []))];
+      const tagText = tagSet.slice(0, 3).map((t) => tagLabels([t])).join(' · ') || '도심 접근성';
+      const walkUnit = g.walkHeader && g.walkHeader.includes('해변') ? `해변 ${minWalk}분~` : `역 도보 ${minWalk}분~`;
+      return `<tr>
+        <th scope="row"><a href="/${g.slug}/">${esc(g.navLabel)}</a><span class="row-local">${esc(g.region)}</span></th>
+        <td>약 ${krwCompact(minKrw)}~${krwCompact(maxKrw)}</td>
+        <td>${esc(walkUnit)}</td>
+        <td>최대 ${maxGuests}인</td>
+        <td>${esc(tagText)}</td>
+        <td><a class="btn-link" href="/${g.slug}/">${g.hotels.length}곳 비교 →</a></td>
+      </tr>`;
+    })
+    .join('');
+  const homeFaqItems = homeFaq
+    .map(
+      (f, i) => `<details class="faq-item"${i === 0 ? ' open' : ''}>
+        <summary>${esc(f.q)}</summary>
+        <p>${esc(f.a)}</p>
+      </details>`
+    )
+    .join('');
+  const html = `${head({ title: `${site.siteName} — ${site.tagline}`, description: site.description, canonical, jsonld: [jsonLd(webSiteLd), jsonLd(itemListLd), jsonLd(homeFaqLd)] })}
 <body>
 ${header('')}
 <main class="wrap" id="main">
@@ -504,6 +558,52 @@ ${header('')}
   <section class="guide-grid-section" aria-labelledby="guides-title">
     <div class="section-head"><h2 id="guides-title">지역별 비교 가이드</h2></div>
     <div class="guide-grid">${cards}</div>
+  </section>
+  <section class="table-section" aria-labelledby="overview-table-title">
+    <div class="section-head">
+      <h2 id="overview-table-title">도시별 1박 예상가·핵심 조건 한눈에 비교</h2>
+      <p class="small muted">각 도시 가이드에 수록된 ${guides.reduce((n, g) => n + g.hotels.length, 0)}개 숙소의 2인 1박 예상 범위와 최단 접근 거리, 다인실 지원 기준입니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">도시 · 가이드</th>
+            <th scope="col">1박 예상가 (2인 기준)</th>
+            <th scope="col">접근 거리</th>
+            <th scope="col">객실 인원</th>
+            <th scope="col">주요 시설</th>
+            <th scope="col">상세 비교</th>
+          </tr>
+        </thead>
+        <tbody>${overviewRows}</tbody>
+      </table>
+    </div>
+  </section>
+  <section class="summary" aria-labelledby="purpose-title">
+    <h2 id="purpose-title" class="summary-title">여행 스타일별 바로 찾기</h2>
+    <ul class="pick-list">
+      <li class="pick">
+        <span class="pick-label">대욕장·온천</span>
+        <a class="pick-name" href="/osaka-namba-onsen/">오사카 난바 대욕장 5곳</a>
+        <span class="pick-reason">도톤보리·난바역 도보권에서 노천탕과 야식 라멘까지 챙기는 온천 비즈니스 호텔 비교</span>
+      </li>
+      <li class="pick">
+        <span class="pick-label">겨울 온천·설국</span>
+        <a class="pick-name" href="/sapporo-susukino-onsen/">삿포로 스스키노 온천 5곳</a>
+        <span class="pick-reason">눈 오는 날 지하철·지하보도 연결 동선과 대욕장·사우나 유무를 함께 비교</span>
+      </li>
+      <li class="pick">
+        <span class="pick-label">3~4인 가족·주방</span>
+        <a class="pick-name" href="/tokyo-shinjuku-family/">도쿄 신주쿠 가족 숙소 5곳</a>
+        <span class="pick-reason">세탁기·간이주방과 2베드룸 이상 다인실이 있는 레지던스형 숙소 중심</span>
+      </li>
+      <li class="pick">
+        <span class="pick-label">수영장·조식 리조트</span>
+        <a class="pick-name" href="/danang-mykhe-resort/">다낭 미케비치 리조트 5곳</a>
+        <span class="pick-reason">해변 도보 거리, 조식 퀄리티, 가족 풀빌라와 인피니티풀 동시 비교</span>
+      </li>
+    </ul>
   </section>
   <section class="how" id="method">
     <h2>이 사이트가 다른 점</h2>
@@ -525,6 +625,10 @@ ${header('')}
       </div>
     </div>
     <p class="small muted method-note">${esc(site.methodology)}</p>
+  </section>
+  <section class="faq" id="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">숙소 비교 전 자주 묻는 질문</h2>
+    ${homeFaqItems}
   </section>
   <section class="disclosure" id="disclosure">
     <h2>제휴 고지</h2>
