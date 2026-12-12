@@ -371,7 +371,7 @@ function sourcesSection(guide) {
 }
 
 function otherGuides(guide) {
-  const others = guides.filter((g) => g.slug !== guide.slug).slice(0, 4);
+  const others = guides.filter((g) => g.slug !== guide.slug);
   const cards = others
     .map(
       (g) => `<a class="mini-guide" href="/${g.slug}/">
@@ -664,7 +664,7 @@ function sitemap() {
     `<url><loc>${site.baseUrl}/</loc><lastmod>${site.updatedAt}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>`,
     ...guides.map(
       (g) =>
-        `<url><loc>${site.baseUrl}/${g.slug}/</loc><lastmod>${g.updated}</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>`
+        `<url><loc>${site.baseUrl}/${g.slug}/</loc><lastmod>${site.updatedAt}</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>`
     ),
   ].join('\n  ');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  ${urls}\n</urlset>\n`;
