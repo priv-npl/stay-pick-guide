@@ -89,7 +89,8 @@ function jsonLd(obj) {
 }
 
 /* ---------- head / layout ---------- */
-function head({ title, description, canonical, extra = '', jsonld = [] }) {
+function head({ title, description, canonical, extra = '', jsonld = [], ogImage, ogType = 'article', modified }) {
+  const img = ogImage ? (ogImage.startsWith('http') ? ogImage : `${site.baseUrl}${ogImage}`) : `${site.baseUrl}/assets/og/home.png`;
   return `<!doctype html>
 <html lang="ko">
 <head>
@@ -110,18 +111,25 @@ function head({ title, description, canonical, extra = '', jsonld = [] }) {
     .join('')
 }
 <meta name="theme-color" content="${site.themeColor}">
-<meta property="og:type" content="article">
+<meta name="author" content="${esc(site.author)}">
+<meta property="og:type" content="${esc(ogType)}">
 <meta property="og:site_name" content="${esc(site.siteName)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(canonical)}">
 <meta property="og:locale" content="${site.locale}">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="${esc(img)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(title)}">
+${modified ? `<meta property="article:modified_time" content="${esc(modified)}">` : ''}
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${esc(img)}">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="/assets/fonts/NotoSansKR-regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/NotoSansKR-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/NotoSansKR-regular.sub.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/NotoSansKR-bold.sub.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/style.css">
 ${extra}${jsonld.join('\n')}
 </head>`;
@@ -425,8 +433,52 @@ function renderGuide(guide) {
       item: b.url,
     })),
   };
+  // 숙소별 Hotel 구조화 데이터 — 이름·지역·가격대·시설만 실제 데이터에서 넣는다(평점·리뷰 수는 만들지 않음)
+  const amenityMap = { onsen: '대욕장·온천', pool: '수영장', sauna: '사우나', family: '가족실', kitchen: '주방', beach: '비치프론트' };
+  const hotelLd = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: `${guide.title} — 숙소 정보`,
+    itemListElement: guide.hotels.map((h, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      item: {
+        '@type': 'Hotel',
+        name: h.name,
+        alternateName: h.nameLocal || undefined,
+        url: `${canonical}#h-${h.id}`,
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: h.area || undefined,
+          addressLocality: guide.city.name,
+          addressCountry: guide.city.country || undefined,
+        },
+        priceRange: priceRange(h).text,
+        amenityFeature: (h.tags || []).map((t) => ({
+          '@type': 'LocationFeatureSpecification',
+          name: amenityMap[t] || t,
+          value: true,
+        })),
+        description: (h.strengths || []).slice(0, 2).join(' / ') || undefined,
+      },
+    })),
+  };
+  const webPageLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': canonical,
+    url: canonical,
+    name: title,
+    description: guide.description,
+    inLanguage: site.language,
+    dateModified: guide.updated,
+    datePublished: guide.published || guide.updated,
+    isPartOf: { '@type': 'WebSite', name: site.siteName, url: `${site.baseUrl}/` },
+    primaryImageOfPage: { '@type': 'ImageObject', url: `${site.baseUrl}/assets/og/${guide.slug}.png`, width: 1200, height: 630 },
+    about: { '@type': 'Place', name: guide.city.name },
+  };
 
-  const html = `${head({ title, description: guide.description, canonical, jsonld: [jsonLd(faqLd), jsonLd(listLd), jsonLd(breadcrumbLd)] })}
+  const html = `${head({ title, description: guide.description, canonical, ogImage: `/assets/og/${guide.slug}.png`, ogType: 'article', modified: guide.updated, jsonld: [jsonLd(webPageLd), jsonLd(faqLd), jsonLd(listLd), jsonLd(hotelLd), jsonLd(breadcrumbLd)] })}
 <body>
 ${header(guide.slug)}
 <main class="wrap" id="main">
@@ -545,7 +597,26 @@ function renderHome() {
       </details>`
     )
     .join('');
-  const html = `${head({ title: `${site.siteName} — ${site.tagline}`, description: site.description, canonical, jsonld: [jsonLd(webSiteLd), jsonLd(itemListLd), jsonLd(homeFaqLd)] })}
+  const orgLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: site.siteName,
+    alternateName: site.siteNameEn,
+    url: `${site.baseUrl}/`,
+    logo: { '@type': 'ImageObject', url: `${site.baseUrl}/assets/og/home.png` },
+  };
+  const homePageLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': canonical,
+    url: canonical,
+    name: `${site.siteName} — ${site.tagline}`,
+    description: site.description,
+    inLanguage: site.language,
+    dateModified: site.updatedAt,
+    primaryImageOfPage: { '@type': 'ImageObject', url: `${site.baseUrl}/assets/og/home.png`, width: 1200, height: 630 },
+  };
+  const html = `${head({ title: `${site.siteName} — ${site.tagline}`, description: site.description, canonical, ogImage: '/assets/og/home.png', ogType: 'website', modified: site.updatedAt, jsonld: [jsonLd(orgLd), jsonLd(homePageLd), jsonLd(webSiteLd), jsonLd(itemListLd), jsonLd(homeFaqLd)] })}
 <body>
 ${header('')}
 <main class="wrap" id="main">
@@ -664,7 +735,7 @@ function sitemap() {
     `<url><loc>${site.baseUrl}/</loc><lastmod>${site.updatedAt}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>`,
     ...guides.map(
       (g) =>
-        `<url><loc>${site.baseUrl}/${g.slug}/</loc><lastmod>${site.updatedAt}</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>`
+        `<url><loc>${site.baseUrl}/${g.slug}/</loc><lastmod>${g.updated || site.updatedAt}</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>`
     ),
   ].join('\n  ');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  ${urls}\n</urlset>\n`;
