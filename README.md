@@ -29,6 +29,7 @@ scripts/
    - `hotels[]`: `id`, `name`, `nameLocal`, `walk`, `walkNote`, `priceFrom`/`priceTo`/`currency`, `priceBasis`, `maxGuests`, `tags`(`onsen`·`pool`·`sauna`·`family`·`kitchen`·`beach`), `rooms`, `strengths[]`, `weaknesses[]`, `bestFor`, `source`
    - `quickPicks[]`, `tips[]`, `faq[]`, `sources[]`
    - (선택) `walkHeader`, `filterLabels` — 역 대신 '해변까지'처럼 기준을 바꿀 때
+   - `updated`(조사 기준일)와 `modified`(페이지 수정일·선택, 없으면 `updated` 사용) — `modified`는 JSON-LD `dateModified`·`article:modified_time`·sitemap `lastmod`에 쓰이고, 푸터 최종 업데이트는 `data/site.json`의 `updatedAt`을 따릅니다.
 2. `npm run build` (또는 `node scripts/build.mjs`)로 확인합니다.
 3. `bash scripts/update-and-deploy.sh`로 배포합니다.
 

@@ -80,6 +80,32 @@ function tripLink(guide, hotel) {
   }
   return params.length ? `${base}?${params.join('&')}` : base;
 }
+function isTripUrl(url) {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host === 'trip.com' || host.endsWith('.trip.com');
+  } catch {
+    return false;
+  }
+}
+// 출처 링크처럼 데이터에 직접 적힌 트립닷컴 URL에도 제휴 파라미터를 붙인다(이미 붙은 URL은 그대로 둠).
+function affiliateTripUrl(url, subId) {
+  if (!isTripUrl(url) || !affiliate.allianceId || !affiliate.sid) return url;
+  const u = new URL(url);
+  if (u.searchParams.has('Allianceid') || u.searchParams.has('allianceid')) return url;
+  u.searchParams.set('Allianceid', affiliate.allianceId);
+  u.searchParams.set('SID', affiliate.sid);
+  if (affiliate.ouid) u.searchParams.set('ouid', affiliate.ouid);
+  if (subId) u.searchParams.set('trip_sub1', subId);
+  return u.toString();
+}
+function sourceAttrs(url, subId) {
+  const trip = isTripUrl(url);
+  return {
+    href: trip ? affiliateTripUrl(url, subId) : url,
+    rel: trip ? 'sponsored nofollow noopener' : 'nofollow noopener',
+  };
+}
 function tagLabels(tags = []) {
   const map = { onsen: '대욕장·온천', pool: '수영장', sauna: '사우나', family: '가족실', kitchen: '주방', beach: '비치프론트' };
   return tags.map((t) => map[t] || t);
@@ -89,7 +115,7 @@ function jsonLd(obj) {
 }
 
 /* ---------- head / layout ---------- */
-function head({ title, description, canonical, extra = '', jsonld = [], ogImage, ogType = 'article', modified }) {
+function head({ title, description, canonical = null, extra = '', jsonld = [], ogImage, ogType = 'article', modified, robots = 'index,follow,max-image-preview:large' }) {
   const img = ogImage ? (ogImage.startsWith('http') ? ogImage : `${site.baseUrl}${ogImage}`) : `${site.baseUrl}/assets/og/home.png`;
   return `<!doctype html>
 <html lang="ko">
@@ -98,8 +124,8 @@ function head({ title, description, canonical, extra = '', jsonld = [], ogImage,
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-<link rel="canonical" href="${esc(canonical)}">
-<meta name="robots" content="index,follow,max-image-preview:large">${
+${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''}
+<meta name="robots" content="${esc(robots)}">${
   [
     site.naverSiteVerification &&
       `<meta name="naver-site-verification" content="${esc(site.naverSiteVerification)}">`,
@@ -116,7 +142,7 @@ function head({ title, description, canonical, extra = '', jsonld = [], ogImage,
 <meta property="og:site_name" content="${esc(site.siteName)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
-<meta property="og:url" content="${esc(canonical)}">
+${canonical ? `<meta property="og:url" content="${esc(canonical)}">` : ''}
 <meta property="og:locale" content="${site.locale}">
 <meta property="og:image" content="${esc(img)}">
 <meta property="og:image:width" content="1200">
@@ -290,6 +316,7 @@ function hotelCard(guide, h, index) {
   const strengths = (h.strengths || []).map((s) => `<li>${esc(s)}</li>`).join('');
   const weaknesses = (h.weaknesses || []).map((w) => `<li>${esc(w)}</li>`).join('');
   const link = tripLink(guide, h);
+  const src = h.source ? sourceAttrs(h.source.url, `${affiliate.subIdPrefix || 'staypick'}-${guide.slug}-${h.id}-source`) : null;
   return `<article class="hotel" id="h-${esc(h.id)}" data-hotel="${esc(h.id)}" data-krw="${krwOf(h.priceFrom, h.currency) || 0}" data-walk="${h.walk}" data-tags="${esc((h.tags || []).join(' '))}" data-guests="${h.maxGuests || 2}">
     <header class="hotel-head">
       <p class="hotel-rank">${String(index + 1).padStart(2, '0')}</p>
@@ -318,7 +345,7 @@ function hotelCard(guide, h, index) {
     ${h.note ? `<p class="hotel-note small">${esc(h.note)}</p>` : ''}
     <div class="hotel-cta">
       <a class="cta" href="${esc(link)}" target="_blank" rel="sponsored nofollow noopener">트립닷컴에서 ${esc(guide.city.name)} 숙소 확인하기</a>
-      ${h.source ? `<a class="source-link small" href="${esc(h.source.url)}" target="_blank" rel="nofollow noopener">근거: ${esc(h.source.label)}</a>` : ''}
+      ${h.source ? `<a class="source-link small" href="${esc(src.href)}" target="_blank" rel="${src.rel}">근거: ${esc(h.source.label)}</a>` : ''}
     </div>
   </article>`;
 }
@@ -366,10 +393,10 @@ function faqSection(guide) {
 function sourcesSection(guide) {
   if (!guide.sources || !guide.sources.length) return '';
   const lis = guide.sources
-    .map(
-      (s) =>
-        `<li><a href="${esc(s.url)}" target="_blank" rel="nofollow noopener">${esc(s.label)}</a></li>`
-    )
+    .map((s, i) => {
+      const src = sourceAttrs(s.url, `${affiliate.subIdPrefix || 'staypick'}-${guide.slug}-source-${i + 1}`);
+      return `<li><a href="${esc(src.href)}" target="_blank" rel="${src.rel}">${esc(s.label)}</a></li>`;
+    })
     .join('');
   return `<section class="sources" aria-labelledby="sources-title">
     <div class="section-head"><h2 id="sources-title">정보 확인 출처</h2></div>
@@ -399,6 +426,7 @@ function otherGuides(guide) {
 function renderGuide(guide) {
   const canonical = `${site.baseUrl}/${guide.slug}/`;
   const title = guide.metaTitle || `${guide.title} | ${site.siteName}`;
+  const modified = guide.modified || guide.updated;
   const bc = [
     { name: site.siteName, url: `${site.baseUrl}/` },
     { name: guide.navLabel, url: canonical },
@@ -471,14 +499,14 @@ function renderGuide(guide) {
     name: title,
     description: guide.description,
     inLanguage: site.language,
-    dateModified: guide.updated,
+    dateModified: modified,
     datePublished: guide.published || guide.updated,
     isPartOf: { '@type': 'WebSite', name: site.siteName, url: `${site.baseUrl}/` },
     primaryImageOfPage: { '@type': 'ImageObject', url: `${site.baseUrl}/assets/og/${guide.slug}.png`, width: 1200, height: 630 },
     about: { '@type': 'Place', name: guide.city.name },
   };
 
-  const html = `${head({ title, description: guide.description, canonical, ogImage: `/assets/og/${guide.slug}.png`, ogType: 'article', modified: guide.updated, jsonld: [jsonLd(webPageLd), jsonLd(faqLd), jsonLd(listLd), jsonLd(hotelLd), jsonLd(breadcrumbLd)] })}
+  const html = `${head({ title, description: guide.description, canonical, ogImage: `/assets/og/${guide.slug}.png`, ogType: 'article', modified, jsonld: [jsonLd(webPageLd), jsonLd(faqLd), jsonLd(listLd), jsonLd(hotelLd), jsonLd(breadcrumbLd)] })}
 <body>
 ${header(guide.slug)}
 <main class="wrap" id="main">
@@ -715,7 +743,7 @@ ${footer()}
 
 /* ---------- 404 / sitemap / robots ---------- */
 function render404() {
-  return `${head({ title: `페이지를 찾을 수 없습니다 | ${site.siteName}`, description: '요청하신 페이지가 없습니다.', canonical: `${site.baseUrl}/404.html` })}
+  return `${head({ title: `페이지를 찾을 수 없습니다 | ${site.siteName}`, description: '요청하신 페이지가 없습니다.', canonical: null, robots: 'noindex,follow', ogType: 'website' })}
 <body>
 ${header('')}
 <main class="wrap" id="main">
@@ -732,10 +760,10 @@ ${footer()}
 }
 function sitemap() {
   const urls = [
-    `<url><loc>${site.baseUrl}/</loc><lastmod>${site.updatedAt}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>`,
+    `<url><loc>${site.baseUrl}/</loc><lastmod>${site.updatedAt}</lastmod></url>`,
     ...guides.map(
       (g) =>
-        `<url><loc>${site.baseUrl}/${g.slug}/</loc><lastmod>${g.updated || site.updatedAt}</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>`
+        `<url><loc>${site.baseUrl}/${g.slug}/</loc><lastmod>${g.modified || g.updated || site.updatedAt}</lastmod></url>`
     ),
   ].join('\n  ');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  ${urls}\n</urlset>\n`;

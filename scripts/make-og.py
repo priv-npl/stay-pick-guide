@@ -5,10 +5,10 @@
 import json, os, glob
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = '/workspace/work/qa-20261218/staypick-patch'
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'public/assets/og')
 os.makedirs(OUT, exist_ok=True)
-FONT = '/workspace/NotoSansKR-Variable.ttf'
+FONT = os.environ.get('NOTO_KR_FONT', '/workspace/NotoSansKR-Variable.ttf')
 W, H = 1200, 630
 
 site = json.load(open(f'{ROOT}/data/site.json'))
