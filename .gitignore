@@ -8,3 +8,4 @@ dist.zip
 tmp/
 .libs/
 screenshots/*.png
+scripts/.build/

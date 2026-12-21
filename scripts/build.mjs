@@ -405,6 +405,26 @@ function sourcesSection(guide) {
   </section>`;
 }
 
+// 테마별로 골라 이어 보는 가이드 — 페이지마다 문구가 다른 문맥 내부링크(고유 링크 텍스트)
+function relatedSection(guide) {
+  const items = (guide.related || [])
+    .map((r) => {
+      const g = guides.find((x) => x.slug === r.slug);
+      if (!g) return '';
+      return `<li class="pick">
+        <span class="pick-label">${esc(r.label || g.region)}</span>
+        <a class="pick-name" href="/${esc(g.slug)}/">${esc(r.anchor || g.title)}</a>
+        <span class="pick-reason">${esc(r.reason || '')}</span>
+      </li>`;
+    })
+    .join('');
+  if (!items) return '';
+  return `<section class="summary" aria-labelledby="related-title">
+    <h2 id="related-title" class="summary-title">함께 비교하면 좋은 가이드</h2>
+    <ul class="pick-list">${items}</ul>
+  </section>`;
+}
+
 function otherGuides(guide) {
   const others = guides.filter((g) => g.slug !== guide.slug);
   const cards = others
@@ -504,9 +524,33 @@ function renderGuide(guide) {
     isPartOf: { '@type': 'WebSite', name: site.siteName, url: `${site.baseUrl}/` },
     primaryImageOfPage: { '@type': 'ImageObject', url: `${site.baseUrl}/assets/og/${guide.slug}.png`, width: 1200, height: 630 },
     about: { '@type': 'Place', name: guide.city.name },
+    mainEntity: { '@id': `${canonical}#article` },
+  };
+  // 기사 구조화 데이터 — 발행·수정일·작성 주체(편집부)를 명시해 색인 품질 판단에 근거를 더한다
+  const articleLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    '@id': `${canonical}#article`,
+    headline: title,
+    description: guide.description,
+    image: [`${site.baseUrl}/assets/og/${guide.slug}.png`],
+    datePublished: guide.published || guide.updated,
+    dateModified: modified,
+    inLanguage: site.language,
+    articleSection: guide.region,
+    author: { '@type': 'Organization', name: site.author, url: `${site.baseUrl}/` },
+    publisher: {
+      '@type': 'Organization',
+      name: site.siteName,
+      alternateName: site.siteNameEn,
+      logo: { '@type': 'ImageObject', url: `${site.baseUrl}/assets/og/home.png` },
+    },
+    mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
+    isPartOf: { '@type': 'WebSite', name: site.siteName, url: `${site.baseUrl}/` },
+    about: { '@type': 'Place', name: guide.city.name },
   };
 
-  const html = `${head({ title, description: guide.description, canonical, ogImage: `/assets/og/${guide.slug}.png`, ogType: 'article', modified, jsonld: [jsonLd(webPageLd), jsonLd(faqLd), jsonLd(listLd), jsonLd(hotelLd), jsonLd(breadcrumbLd)] })}
+  const html = `${head({ title, description: guide.description, canonical, ogImage: `/assets/og/${guide.slug}.png`, ogType: 'article', modified, jsonld: [jsonLd(webPageLd), jsonLd(articleLd), jsonLd(faqLd), jsonLd(listLd), jsonLd(hotelLd), jsonLd(breadcrumbLd)] })}
 <body>
 ${header(guide.slug)}
 <main class="wrap" id="main">
@@ -529,6 +573,7 @@ ${header(guide.slug)}
     <p>${esc(site.disclosure)}</p>
   </section>
   ${sourcesSection(guide)}
+  ${relatedSection(guide)}
   ${otherGuides(guide)}
 </main>
 ${footer()}
@@ -578,7 +623,7 @@ function renderHome() {
     },
     {
       q: '3~4인 가족이나 친구끼리 묵을 숙소는 어떻게 찾나요?',
-      a: '각 지역 가이드 상단 필터에서 인원 조건(3인 이상, 4인 이상)을 누르면 다인실·패밀리룸·레지던스를 지원하는 숙소만 표와 카드에서 동시에 걸러집니다. 특히 도쿄 신주쿠 가족 숙소와 다낭 미케비치 리조트 가이드에 4인 이상 객실 비중이 높습니다.',
+      a: '각 지역 가이드 상단 필터에서 인원 조건(3인 이상, 4인 이상)을 누르면 다인실·패밀리룸·레지던스를 지원하는 숙소만 표와 카드에서 동시에 걸러집니다. 특히 도쿄 신주쿠 가족 숙소와 다낭 미케비치 숙소 가이드에 4인 이상 객실 비중이 높습니다.',
     },
     {
       q: '대욕장이나 수영장 유무는 어디서 확인하나요?',
@@ -684,23 +729,43 @@ ${header('')}
     <ul class="pick-list">
       <li class="pick">
         <span class="pick-label">대욕장·온천</span>
+        <a class="pick-name" href="/fukuoka-hakata-hotels/">후쿠오카 하카타역 대욕장 호텔 5곳</a>
+        <span class="pick-reason">하카타역 주변에서 대욕장 3곳과 가성비 2곳을 1박 가격·조식값으로 비교</span>
+      </li>
+      <li class="pick">
+        <span class="pick-label">대욕장·온천</span>
         <a class="pick-name" href="/osaka-namba-onsen/">오사카 난바 대욕장 5곳</a>
-        <span class="pick-reason">도톤보리·난바역 도보권에서 노천탕과 야식 라멘까지 챙기는 온천 비즈니스 호텔 비교</span>
+        <span class="pick-reason">도톤보리·난바역 도보권에서 천연온천·옥상 스파·사우나를 구분한 온천 호텔 비교</span>
       </li>
       <li class="pick">
         <span class="pick-label">겨울 온천·설국</span>
         <a class="pick-name" href="/sapporo-susukino-onsen/">삿포로 스스키노 온천 5곳</a>
-        <span class="pick-reason">눈 오는 날 지하철·지하보도 연결 동선과 대욕장·사우나 유무를 함께 비교</span>
+        <span class="pick-reason">눈축제 기간 동선과 대욕장 물의 종류, 사우나 유무를 함께 비교</span>
       </li>
       <li class="pick">
         <span class="pick-label">3~4인 가족·주방</span>
         <a class="pick-name" href="/tokyo-shinjuku-family/">도쿄 신주쿠 가족 숙소 5곳</a>
-        <span class="pick-reason">세탁기·간이주방과 2베드룸 이상 다인실이 있는 레지던스형 숙소 중심</span>
+        <span class="pick-reason">3~4인이 한 방에 묶이는 패밀리룸·트리플룸을 침대 구성과 4인 요금으로 비교</span>
       </li>
       <li class="pick">
-        <span class="pick-label">수영장·조식 리조트</span>
-        <a class="pick-name" href="/danang-mykhe-resort/">다낭 미케비치 리조트 5곳</a>
-        <span class="pick-reason">해변 도보 거리, 조식 퀄리티, 가족 풀빌라와 인피니티풀 동시 비교</span>
+        <span class="pick-label">4인 가족·공항철도</span>
+        <a class="pick-name" href="/taipei-ximending-hotel/">타이베이 시먼딩 가족 호텔 5곳</a>
+        <span class="pick-reason">4인 패밀리룸 4곳과 3인 트리플 1곳의 방 크기, 공항철도 A1 동선 비교</span>
+      </li>
+      <li class="pick">
+        <span class="pick-label">수영장·층수 비교</span>
+        <a class="pick-name" href="/bangkok-asok-pool/">방콕 아속 수영장 호텔 5곳</a>
+        <span class="pick-reason">24층 루프탑 인피니티풀부터 6·8·10층 풀까지 층수와 BTS 도보 시간 비교</span>
+      </li>
+      <li class="pick">
+        <span class="pick-label">조식·사설 해변</span>
+        <a class="pick-name" href="/nhatrang-resort-breakfast/">나트랑 시내·깜란 리조트 5곳</a>
+        <span class="pick-reason">시내 호텔 2곳과 사설 해변이 있는 깜란 리조트 3곳을 조식·공항 거리로 비교</span>
+      </li>
+      <li class="pick">
+        <span class="pick-label">4~8인 가족·수영장</span>
+        <a class="pick-name" href="/danang-mykhe-resort/">다낭 미케비치 숙소 5곳</a>
+        <span class="pick-reason">루프탑 인피니티풀·리조트 풀·빌라 전용 풀을 해변 동선과 함께 비교</span>
       </li>
     </ul>
   </section>
