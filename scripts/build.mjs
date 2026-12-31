@@ -598,7 +598,9 @@ ${footer()}
 /* ---------- 지역 비교 가이드 (동네 A vs B · 2027-01-01) ---------- */
 function compareSummary(guide) {
   const picks = guide.summaryPicks || [];
-  if (!picks.length) return '';
+  /* 2027-01-01 웨이브3 — pick 카드 대신 초안 요약문(guide.summary)만 있는 글도 한 줄 결론 상자로 렌더한다. */
+  const lead = guide.summary ? `<p class="summary-lead">${esc(guide.summary)}</p>` : '';
+  if (!picks.length && !lead) return '';
   const items = picks
     .map(
       (p) => `<li class="pick">
@@ -608,9 +610,10 @@ function compareSummary(guide) {
       </li>`
     )
     .join('');
+  const body = picks.length ? `<ul class="pick-list">${items}</ul>` : lead;
   return `<section class="summary" aria-labelledby="compare-summary-title">
     <h2 id="compare-summary-title" class="summary-title">${esc(guide.summaryTitle || '한 줄 결론')}</h2>
-    <ul class="pick-list">${items}</ul>
+    ${body}
     ${guide.summaryNote ? `<p class="summary-foot small muted">${esc(guide.summaryNote)}</p>` : ''}
   </section>`;
 }
@@ -637,8 +640,28 @@ function compareTable(guide) {
   </section>`;
 }
 
+/* 2027-01-01 웨이브3 — "이런 여행자에게 더 맞아요": 두 지역 추천 대상을 나란히(col) 보여 준다. */
+function compareWho(guide) {
+  const w = guide.whoShouldPick;
+  if (!w || !w.a || !w.b) return '';
+  const col = (side) => `<div class="who-col">
+      <h3>${esc(side.name)}</h3>
+      <ul>${(side.items || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+    </div>`;
+  return `<section class="who compare-who" aria-labelledby="who-title">
+    <div class="section-head"><h2 id="who-title">${esc(w.title || '이런 여행자에게 더 맞아요')}</h2></div>
+    <div class="who-grid">${col(w.a)}${col(w.b)}</div>
+  </section>`;
+}
+
+/* 2027-01-01 웨이브3 — 비교 가이드 본문 순서(여행자 유형 → 상세 섹션). 없는 블록은 건너뛴다. */
+function compareBody(guide) {
+  return [compareWho(guide), compareSections(guide)].filter(Boolean).join('\n  ');
+}
+
 function compareSections(guide) {
-  return `<div class="compare-guide">${(guide.sections || [])
+  if (!guide.sections || !guide.sections.length) return '';
+  return `<div class="compare-guide">${guide.sections
     .map(
       (s, i) => `
     <section class="sec" id="s${i + 1}">
@@ -727,7 +750,7 @@ ${header(guide.slug)}
   </section>
   ${compareSummary(guide)}
   ${compareTable(guide)}
-  ${compareSections(guide)}
+  ${compareBody(guide)}
   ${faqSection(guide)}
   <section class="disclosure" id="disclosure">
     <h2>제휴 고지</h2>

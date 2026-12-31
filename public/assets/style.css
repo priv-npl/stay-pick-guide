@@ -267,3 +267,15 @@ table.compare-table tbody th{min-width:112px;font-weight:700}
   table.compare-table th,table.compare-table td{padding:9px 8px;font-size:.8rem}
   table.compare-table tbody th{min-width:78px}
 }
+
+/* 지역 비교 가이드 웨이브3 (2027-01-01) — 한 줄 결론 요약문 · 여행자 유형별 추천 */
+.summary-lead{font-size:.95rem;color:var(--ink-2);line-height:1.7}
+.compare-who{margin-top:26px}
+.who-grid{display:grid;gap:12px}
+.who-col{padding:16px 18px;background:#fff;border:1px solid var(--line);border-radius:var(--radius-sm)}
+.who-col h3{font-size:.98rem;font-weight:800;color:var(--accent);margin-bottom:8px}
+.who-col ul{margin:0;padding-left:18px;display:grid;gap:6px}
+.who-col li{font-size:.9rem;color:var(--ink-2);line-height:1.6}
+@media (min-width:768px){
+  .who-grid{grid-template-columns:repeat(2,1fr)}
+}
