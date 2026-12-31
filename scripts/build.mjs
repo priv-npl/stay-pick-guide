@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * stay-pick-guide 빌드 스크립트
- * data/site.json, data/affiliate.json, data/guides/*.json 만 읽어서
+ * data/site.json, data/affiliate.json, data/guides/*.json, data/compare/*.json 만 읽어서
  * dist/ 아래에 HTML·sitemap.xml·robots.txt·404.html을 만든다.
  * 외부 패키지 의존 없음 (Node 18+).
  */
@@ -22,6 +22,18 @@ const guides = fs
   .filter((f) => f.endsWith('.json'))
   .map((f) => readJson(path.join(guideDir, f)))
   .sort((a, b) => (a.order || 0) - (b.order || 0));
+
+/* 2027-01-01 — 지역 비교 가이드(data/compare): 호텔 목록 없이 동네 A vs B를 비교하는 글.
+   data/compare/*.json 이 있을 때만 함께 렌더한다. 기존 숙소 가이드(data/guides) 동작은 그대로. */
+const compareDir = path.join(DATA, 'compare');
+const compareGuides = fs.existsSync(compareDir)
+  ? fs
+      .readdirSync(compareDir)
+      .filter((f) => f.endsWith('.json'))
+      .map((f) => readJson(path.join(compareDir, f)))
+      .sort((a, b) => (a.order || 0) - (b.order || 0))
+  : [];
+const allGuides = [...guides, ...compareGuides].sort((a, b) => (a.order || 0) - (b.order || 0));
 
 /* ---------- helpers ---------- */
 function readJson(p) {
@@ -180,7 +192,7 @@ function header(active) {
 }
 
 function footer() {
-  const links = guides
+  const links = allGuides
     .map((g) => `<li><a href="/${g.slug}/">${esc(g.title.split('—')[0].trim())}</a></li>`)
     .join('');
   return `<footer class="site-footer">
@@ -409,7 +421,7 @@ function sourcesSection(guide) {
 function relatedSection(guide) {
   const items = (guide.related || [])
     .map((r) => {
-      const g = guides.find((x) => x.slug === r.slug);
+      const g = allGuides.find((x) => x.slug === r.slug);
       if (!g) return '';
       return `<li class="pick">
         <span class="pick-label">${esc(r.label || g.region)}</span>
@@ -426,7 +438,7 @@ function relatedSection(guide) {
 }
 
 function otherGuides(guide) {
-  const others = guides.filter((g) => g.slug !== guide.slug);
+  const others = allGuides.filter((g) => g.slug !== guide.slug);
   const cards = others
     .map(
       (g) => `<a class="mini-guide" href="/${g.slug}/">
@@ -583,6 +595,155 @@ ${footer()}
   return html;
 }
 
+/* ---------- 지역 비교 가이드 (동네 A vs B · 2027-01-01) ---------- */
+function compareSummary(guide) {
+  const picks = guide.summaryPicks || [];
+  if (!picks.length) return '';
+  const items = picks
+    .map(
+      (p) => `<li class="pick">
+        <span class="pick-label">${esc(p.label)}</span>
+        <span class="pick-name">${esc(p.name)}</span>
+        <span class="pick-reason">${esc(p.reason)}</span>
+      </li>`
+    )
+    .join('');
+  return `<section class="summary" aria-labelledby="compare-summary-title">
+    <h2 id="compare-summary-title" class="summary-title">${esc(guide.summaryTitle || '한 줄 결론')}</h2>
+    <ul class="pick-list">${items}</ul>
+    ${guide.summaryNote ? `<p class="summary-foot small muted">${esc(guide.summaryNote)}</p>` : ''}
+  </section>`;
+}
+
+function compareTable(guide) {
+  const t = guide.compareTable;
+  if (!t) return '';
+  const head = t.columns.map((c) => `<th scope="col">${esc(c)}</th>`).join('');
+  const rows = t.rows
+    .map((r) => `<tr><th scope="row">${esc(r.criteria)}</th><td>${esc(r.a)}</td><td>${esc(r.b)}</td></tr>`)
+    .join('');
+  return `<section class="compare compare-areas" aria-labelledby="compare-table-title">
+    <div class="section-head">
+      <h2 id="compare-table-title">${esc(t.title || '한눈에 비교')}</h2>
+      ${t.note ? `<p class="small muted">${esc(t.note)}</p>` : ''}
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="${esc(guide.navLabel)} 비교표">
+      <table class="compare-table">
+        <caption class="sr-only">${esc(guide.navLabel)} 비교표</caption>
+        <thead><tr>${head}</tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </section>`;
+}
+
+function compareSections(guide) {
+  return `<div class="compare-guide">${(guide.sections || [])
+    .map(
+      (s, i) => `
+    <section class="sec" id="s${i + 1}">
+      <div class="section-head"><h2>${esc(s.heading)}</h2></div>
+      <div class="sec-body">${(s.body || []).map((p) => `<p>${esc(p)}</p>`).join('')}</div>
+    </section>`
+    )
+    .join('')}
+  </div>`;
+}
+
+function renderCompare(guide) {
+  const canonical = `${site.baseUrl}/${guide.slug}/`;
+  const title = guide.metaTitle || `${guide.title} | ${site.siteName}`;
+  const modified = guide.modified || guide.updated;
+  const bc = [
+    { name: site.siteName, url: `${site.baseUrl}/` },
+    { name: guide.navLabel, url: canonical },
+  ];
+  const faqLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: guide.faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  };
+  const breadcrumbLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: bc.map((b, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: b.name,
+      item: b.url,
+    })),
+  };
+  const webPageLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': canonical,
+    url: canonical,
+    name: title,
+    description: guide.description,
+    inLanguage: site.language,
+    dateModified: modified,
+    datePublished: guide.published || guide.updated,
+    isPartOf: { '@type': 'WebSite', name: site.siteName, url: `${site.baseUrl}/` },
+    primaryImageOfPage: { '@type': 'ImageObject', url: `${site.baseUrl}/assets/og/${guide.slug}.png`, width: 1200, height: 630 },
+    about: { '@type': 'Place', name: guide.placeName },
+    mainEntity: { '@id': `${canonical}#article` },
+  };
+  const articleLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    '@id': `${canonical}#article`,
+    headline: title,
+    description: guide.description,
+    image: [`${site.baseUrl}/assets/og/${guide.slug}.png`],
+    datePublished: guide.published || guide.updated,
+    dateModified: modified,
+    inLanguage: site.language,
+    articleSection: guide.region,
+    author: { '@type': 'Organization', name: site.author, url: `${site.baseUrl}/` },
+    publisher: {
+      '@type': 'Organization',
+      name: site.siteName,
+      alternateName: site.siteNameEn,
+      logo: { '@type': 'ImageObject', url: `${site.baseUrl}/assets/og/home.png` },
+    },
+    mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
+    isPartOf: { '@type': 'WebSite', name: site.siteName, url: `${site.baseUrl}/` },
+    about: { '@type': 'Place', name: guide.placeName },
+  };
+  const html = `${head({ title, description: guide.description, canonical, ogImage: `/assets/og/${guide.slug}.png`, ogType: 'article', modified, jsonld: [jsonLd(webPageLd), jsonLd(articleLd), jsonLd(faqLd), jsonLd(breadcrumbLd)] })}
+<body>
+${header(guide.slug)}
+<main class="wrap" id="main">
+  ${breadcrumb(bc)}
+  <section class="hero">
+    <p class="eyebrow">${esc(guide.region)} · 지역 비교</p>
+    <h1>${esc(guide.title)}</h1>
+    <p class="lead">${esc(guide.lead)}</p>
+    <p class="hero-meta small"><span class="badge">조사 기준일 ${esc(guide.updated)}</span> <span class="muted">${esc(guide.heroNote || '')}</span></p>
+  </section>
+  ${compareSummary(guide)}
+  ${compareTable(guide)}
+  ${compareSections(guide)}
+  ${faqSection(guide)}
+  <section class="disclosure" id="disclosure">
+    <h2>제휴 고지</h2>
+    <p>${esc(site.disclosure)}</p>
+  </section>
+  ${sourcesSection(guide)}
+  ${relatedSection(guide)}
+  ${otherGuides(guide)}
+</main>
+${footer()}
+<script src="/assets/app.js" defer></script>
+</body>
+</html>`;
+  return html;
+}
+
 /* ---------- home ---------- */
 function renderHome() {
   const canonical = `${site.baseUrl}/`;
@@ -596,11 +757,21 @@ function renderHome() {
       </a>`
     )
     .join('');
+  const compareCards = compareGuides
+    .map(
+      (g) => `<a class="guide-card" href="/${g.slug}/">
+        <span class="guide-region">${esc(g.region)} · 지역 비교</span>
+        <h3>${esc(g.title)}</h3>
+        <p>${esc(g.lead)}</p>
+        <span class="guide-meta">동네 비교 가이드 · ${esc(g.updated)} 기준</span>
+      </a>`
+    )
+    .join('');
   const itemListLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     name: `${site.siteName} 숙소 비교 가이드`,
-    itemListElement: guides.map((g, i) => ({
+    itemListElement: allGuides.map((g, i) => ({
       '@type': 'ListItem',
       position: i + 1,
       name: g.title,
@@ -703,6 +874,10 @@ ${header('')}
     <div class="section-head"><h2 id="guides-title">지역별 비교 가이드</h2></div>
     <div class="guide-grid">${cards}</div>
   </section>
+  ${compareCards ? `<section class="guide-grid-section" aria-labelledby="compare-guides-title">
+    <div class="section-head"><h2 id="compare-guides-title">동네(지역) 비교 가이드</h2></div>
+    <div class="guide-grid">${compareCards}</div>
+  </section>` : ''}
   <section class="table-section" aria-labelledby="overview-table-title">
     <div class="section-head">
       <h2 id="overview-table-title">도시별 1박 예상가·핵심 조건 한눈에 비교</h2>
@@ -826,7 +1001,7 @@ ${footer()}
 function sitemap() {
   const urls = [
     `<url><loc>${site.baseUrl}/</loc><lastmod>${site.updatedAt}</lastmod></url>`,
-    ...guides.map(
+    ...allGuides.map(
       (g) =>
         `<url><loc>${site.baseUrl}/${g.slug}/</loc><lastmod>${g.modified || g.updated || site.updatedAt}</lastmod></url>`
     ),
@@ -860,12 +1035,13 @@ fs.mkdirSync(DIST, { recursive: true });
 copyDir(path.join(ROOT, 'public'), DIST);
 write('index.html', renderHome());
 for (const g of guides) write(path.join(g.slug, 'index.html'), renderGuide(g));
+for (const g of compareGuides) write(path.join(g.slug, 'index.html'), renderCompare(g));
 write('404.html', render404());
 write('sitemap.xml', sitemap());
 write('robots.txt', robots());
 
-const pages = guides.length + 1;
-console.log(`[build] ${pages} pages, ${guides.reduce((n, g) => n + g.hotels.length, 0)} hotels -> dist/`);
+const pages = guides.length + compareGuides.length + 1;
+console.log(`[build] ${pages} pages, ${guides.reduce((n, g) => n + g.hotels.length, 0)} hotels, ${compareGuides.length} compare guides -> dist/`);
 console.log(`[build] sitemap: ${site.baseUrl}/sitemap.xml`);
 if (!affiliate.allianceId) {
   console.log('[build] affiliate.allianceId 비어 있음 → 트립닷컴 공식 도시 검색 URL로 생성');

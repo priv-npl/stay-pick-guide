@@ -254,3 +254,16 @@ tbody tr.is-filtered-out{display:none}
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
+
+/* 지역 비교 가이드 (2027-01-01) — 동네 A vs B 비교 */
+.compare-areas{margin-top:8px}
+table.compare-table{min-width:0}
+table.compare-table tbody th{min-width:112px;font-weight:700}
+.compare-guide{margin-top:8px}
+.compare-guide .sec .section-head{margin:30px 0 8px}
+.compare-guide .sec-body p{font-size:.95rem;color:var(--ink-2)}
+.compare-guide .sec-body p+p{margin-top:10px}
+@media (max-width:639px){
+  table.compare-table th,table.compare-table td{padding:9px 8px;font-size:.8rem}
+  table.compare-table tbody th{min-width:78px}
+}
