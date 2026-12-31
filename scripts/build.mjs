@@ -673,6 +673,20 @@ function compareSections(guide) {
   </div>`;
 }
 
+/* 2027-01-01 웨이브5 — 대욕장·온천 호텔 '현실 기준 6가지' 같은 체크리스트(guide.criteriaList) */
+function compareCriteria(guide) {
+  const c = guide.criteriaList;
+  if (!c || !c.items || !c.items.length) return '';
+  const items = c.items.map((x) => `<li>${esc(x)}</li>`).join('');
+  return `<section class="compare-criteria" aria-labelledby="criteria-title">
+    <div class="section-head">
+      <h2 id="criteria-title">${esc(c.title || '현실 기준')}</h2>
+      ${c.note ? `<p class="small muted">${esc(c.note)}</p>` : ''}
+    </div>
+    <ul class="criteria-list">${items}</ul>
+  </section>`;
+}
+
 function renderCompare(guide) {
   const canonical = `${site.baseUrl}/${guide.slug}/`;
   const title = guide.metaTitle || `${guide.title} | ${site.siteName}`;
@@ -749,7 +763,7 @@ ${header(guide.slug)}
     <p class="hero-meta small"><span class="badge">조사 기준일 ${esc(guide.updated)}</span> <span class="muted">${esc(guide.heroNote || '')}</span></p>
   </section>
   ${compareSummary(guide)}
-  ${compareTable(guide)}
+  ${compareCriteria(guide) ? compareCriteria(guide) + '\n  ' : ''}${compareTable(guide)}
   ${compareBody(guide)}
   ${faqSection(guide)}
   <section class="disclosure" id="disclosure">

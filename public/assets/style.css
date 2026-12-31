@@ -279,3 +279,8 @@ table.compare-table tbody th{min-width:112px;font-weight:700}
 @media (min-width:768px){
   .who-grid{grid-template-columns:repeat(2,1fr)}
 }
+
+/* 지역 비교 가이드 웨이브5 (2027-01-01) — 현실 기준 체크리스트(대욕장·온천 호텔 6기준) */
+.compare-criteria{margin-top:26px}
+.criteria-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.criteria-list li{padding:14px 16px;background:#fff;border:1px solid var(--line);border-radius:var(--radius-sm);font-size:.9rem;color:var(--ink-2);line-height:1.65}
