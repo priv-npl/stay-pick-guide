@@ -114,5 +114,22 @@
       "anchor": "오사카 난바 vs 우메다 — 첫 여행 숙소 위치 비교",
       "reason": "오사카 숙소를 고민 중이라면 같은 기준으로 난바와 우메다를 비교해 보세요."
     }
-  ]
+  ],
+  "tripCta": {
+    "city": {
+      "slug": "tokyo",
+      "id": "228",
+      "label": "도쿄"
+    },
+    "areas": [
+      {
+        "tripAreaKey": "shinjuku",
+        "label": "신주쿠"
+      },
+      {
+        "tripAreaKey": "shibuya",
+        "label": "시부야"
+      }
+    ]
+  }
 }

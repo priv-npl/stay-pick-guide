@@ -114,5 +114,22 @@
       "anchor": "도쿄 신주쿠 vs 시부야 — 여행 스타일별 숙소 선택 가이드",
       "reason": "도쿄 숙소를 고민 중이라면 같은 기준으로 신주쿠와 시부야를 비교해 보세요."
     }
-  ]
+  ],
+  "tripCta": {
+    "city": {
+      "slug": "osaka",
+      "id": "219",
+      "label": "오사카"
+    },
+    "areas": [
+      {
+        "tripAreaKey": "namba",
+        "label": "난바"
+      },
+      {
+        "tripAreaKey": "umeda",
+        "label": "우메다"
+      }
+    ]
+  }
 }

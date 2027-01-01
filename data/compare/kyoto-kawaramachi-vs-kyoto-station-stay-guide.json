@@ -103,5 +103,22 @@
       "anchor": "후쿠오카 하카타 vs 텐진 숙소 비교 — 동선과 여행 스타일별 선택 기준",
       "reason": "규슈 여행을 함께 고민 중이라면 같은 기준으로 하카타와 텐진을 비교해 보세요."
     }
-  ]
+  ],
+  "tripCta": {
+    "city": {
+      "slug": "kyoto",
+      "id": "734",
+      "label": "교토"
+    },
+    "areas": [
+      {
+        "tripAreaKey": "kawaramachi",
+        "label": "가와라마치"
+      },
+      {
+        "tripAreaKey": "kyoto-station",
+        "label": "교토역"
+      }
+    ]
+  }
 }

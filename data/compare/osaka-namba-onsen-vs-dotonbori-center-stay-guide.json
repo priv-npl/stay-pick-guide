@@ -103,5 +103,22 @@
       "anchor": "도쿄 대욕장·온천 호텔 고르는 현실 기준 6가지",
       "reason": "도쿄 여행을 함께 준비 중이라면 같은 기준으로 대욕장·온천 호텔 고르는 법을 확인해 보세요."
     }
-  ]
+  ],
+  "tripCta": {
+    "city": {
+      "slug": "osaka",
+      "id": "219",
+      "label": "오사카"
+    },
+    "areas": [
+      {
+        "tripAreaKey": "namba-onsen",
+        "label": "난바 온천"
+      },
+      {
+        "tripAreaKey": "dotonbori",
+        "label": "도톤보리"
+      }
+    ]
+  }
 }

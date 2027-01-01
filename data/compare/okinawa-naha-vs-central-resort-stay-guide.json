@@ -103,5 +103,25 @@
       "anchor": "삿포로 스스키노 vs 삿포로역 숙소 비교 — 겨울 눈길·식사·공항 동선 기준",
       "reason": "겨울 여행을 함께 고민 중이라면 같은 기준으로 스스키노와 삿포로역을 비교해 보세요."
     }
-  ]
+  ],
+  "tripCta": {
+    "city": {
+      "label": "오키나와",
+      "url": "https://kr.trip.com/hotels/province/jp-okinawa-prefecture.html"
+    },
+    "areas": [
+      {
+        "tripAreaKey": "naha",
+        "label": "나하",
+        "slug": "naha",
+        "id": "92573"
+      },
+      {
+        "tripAreaKey": "central-resort",
+        "label": "오키나와 중부",
+        "slug": "nakagami-district",
+        "id": "111892"
+      }
+    ]
+  }
 }

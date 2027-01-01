@@ -103,5 +103,22 @@
       "anchor": "교토 가와라마치 vs 교토역 숙소 비교 — 관광 동선과 밤 분위기 가이드",
       "reason": "교토 숙소를 고민 중이라면 같은 기준으로 가와라마치와 교토역을 비교해 보세요."
     }
-  ]
+  ],
+  "tripCta": {
+    "city": {
+      "slug": "fukuoka",
+      "id": "248",
+      "label": "후쿠오카"
+    },
+    "areas": [
+      {
+        "tripAreaKey": "hakata",
+        "label": "하카타"
+      },
+      {
+        "tripAreaKey": "tenjin",
+        "label": "텐진"
+      }
+    ]
+  }
 }

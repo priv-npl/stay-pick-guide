@@ -103,5 +103,22 @@
       "anchor": "오키나와 나하 국제거리 vs 중부 리조트 숙소 비교 — 뚜벅이·렌터카 여행 기준",
       "reason": "겨울 대신 바다 휴양을 고민 중이라면 같은 기준으로 나하와 중부 리조트를 비교해 보세요."
     }
-  ]
+  ],
+  "tripCta": {
+    "city": {
+      "slug": "sapporo",
+      "id": "641",
+      "label": "삿포로"
+    },
+    "areas": [
+      {
+        "tripAreaKey": "susukino",
+        "label": "스스키노"
+      },
+      {
+        "tripAreaKey": "sapporo-station",
+        "label": "삿포로역"
+      }
+    ]
+  }
 }
