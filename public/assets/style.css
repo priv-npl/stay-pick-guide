@@ -155,6 +155,13 @@ tbody tr.is-filtered-out{display:none}
 .hotel-cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}
 .cta{display:inline-flex;justify-content:center;align-items:center;padding:11px 16px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;font-size:.9rem;transition:background .12s}
 .cta:hover{background:var(--accent-dark);text-decoration:none}
+/* 2027-01-02 제휴 비교 단추 묶음 — 아고다 · 트립닷컴 · 캐치프로그 eSIM */
+.cta-set{display:flex;flex-wrap:wrap;gap:8px}
+.cta-set .cta{font-size:.86rem;padding:10px 14px}
+.cta.cta-agoda{background:#6D28D9}
+.cta.cta-agoda:hover{background:#5B21B6}
+.cta.cta-esim{background:#0F766E}
+.cta.cta-esim:hover{background:#115E59}
 .source-link{color:var(--muted);text-decoration:underline}
 
 /* tips */

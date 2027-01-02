@@ -7,6 +7,56 @@
   "ouid": "",
   "subIdPrefix": "staypick",
   "baseUrl": "https://kr.trip.com/hotels/{citySlug}-hotels-list-{cityId}/",
-  "note": "트립닷컴 파트너스 웹사이트 승인(2026-12-07) 후 Alliance ID·Site ID 반영. allianceId/sid가 비어 있으면 제휴 파라미터 없이 트립닷컴 공식 도시 검색 페이지로 연결된다.",
-  "howToBuildLink": "1) baseUrl의 {citySlug}·{cityId}를 가이드 데이터의 city 값으로 치환 2) allianceId가 있으면 ?Allianceid=..&SID=..(+ouid)와 trip_sub1={가이드slug}-{숙소id} 추가 — 파라미터 표기는 파트너스 링크 생성기가 내보내는 값 그대로 3) 없으면 파라미터 없이 공식 URL 그대로 사용"
+  "note": "트립닷컴 파트너스 웹사이트 승인(2026-12-07) 후 Alliance ID·Site ID 반영. allianceId/sid가 비어 있으면 제휴 파라미터 없이 트립닷컴 공식 도시 검색 페이지로 연결된다. (기존 숙소 가이드 data/guides 전용 — 지역 비교 가이드 data/compare 는 아래 catchfrog 링크를 쓴다)",
+  "howToBuildLink": "1) baseUrl의 {citySlug}·{cityId}를 가이드 데이터의 city 값으로 치환 2) allianceId가 있으면 ?Allianceid=..&SID=..(+ouid)와 trip_sub1={가이드slug}-{숙소id} 추가 — 파라미터 표기는 파트너스 링크 생성기가 내보내는 값 그대로 3) 없으면 파라미터 없이 공식 URL 그대로 사용",
+  "catchfrog": {
+    "program": "캐치프로그 클럽 (catchfrog.club · @bianca · Silver)",
+    "createdAt": "2027-01-02",
+    "note": "지역 비교 가이드(data/compare) 단추 전용. 2027-01-02 캐치프로그 라운지 '링크 만들기'에서 생성한 단축 링크(go.catchfrog.club/…)로, 아고다 ~6.3%·트립닷컴 ~5.4%·캐치프로그 eSIM 최대 15% UP 프로모션(~2027-03-31) 기준. 링크 이름은 내 링크 관리에서 '스테이픽 <지역> …'으로 붙여 두었다. 원본·변환 내역은 CATCHFROG-LINKS.md 참고.",
+    "esim": {
+      "japan": "https://go.catchfrog.club/sYK6SDC"
+    },
+    "destinations": {
+      "fukuoka": {
+        "label": "후쿠오카",
+        "trip": "https://go.catchfrog.club/7AtRUjZ",
+        "agoda": "https://go.catchfrog.club/o5DI9A8"
+      },
+      "kyoto": {
+        "label": "교토",
+        "trip": "https://go.catchfrog.club/xoSxeft",
+        "agoda": "https://go.catchfrog.club/SNbwzDl"
+      },
+      "naha": {
+        "label": "나하",
+        "trip": "https://go.catchfrog.club/zDFluAP",
+        "agoda": "https://go.catchfrog.club/DrwE7Hv"
+      },
+      "nakagami": {
+        "label": "오키나와 중부",
+        "trip": "https://go.catchfrog.club/23WDEfc",
+        "agoda": "https://go.catchfrog.club/VNUCo4W"
+      },
+      "okinawa": {
+        "label": "오키나와",
+        "trip": "https://go.catchfrog.club/ssaNmBe",
+        "agoda": "https://go.catchfrog.club/61kpHQF"
+      },
+      "osaka": {
+        "label": "오사카",
+        "trip": "https://go.catchfrog.club/QnvuMuT",
+        "agoda": "https://go.catchfrog.club/A0uEL9m"
+      },
+      "sapporo": {
+        "label": "삿포로",
+        "trip": "https://go.catchfrog.club/tshxV6C",
+        "agoda": "https://go.catchfrog.club/ws0y5hb"
+      },
+      "tokyo": {
+        "label": "도쿄",
+        "trip": "https://go.catchfrog.club/ypNeKOZ",
+        "agoda": "https://go.catchfrog.club/sfDdLMA"
+      }
+    }
+  }
 }

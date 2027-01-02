@@ -11,7 +11,7 @@
   "shortLead": "공항 이동과 렌터카 여부, 바다 전망·저녁 동선 기준으로 나하와 중부 리조트 갈라 보기",
   "heroNote": "동네 분위기와 이동 동선은 일반적인 여행 패턴 기준입니다. 숙소 요금은 계절과 태풍 시즌, 주말 여부에 따라 달라지므로 예약 시점의 검색 결과에서 비교하세요.",
   "updated": "2027-01-01",
-  "modified": "2027-01-01",
+  "modified": "2027-01-02",
   "summaryTitle": "한 줄 결론 — 여행 방식에 맞는 동네 고르기",
   "summary": "나하는 유이레일·버스로 공항과 국제거리를 오가는 뚜벅이 여행에 유리하고, 중부 리조트는 렌터카로 오션뷰·수영장과 남부·북부 중간 동선을 챙기며 휴양 분위기를 즐기기에 알맞습니다.",
   "summaryNote": "숙소 요금은 계절과 태풍 시즌, 주말 여부, 수영장·해변 인접 여부에 따라 차이가 큽니다. 여행 날짜별로 객실 구성과 조식 조건을 같은 기준으로 비교해 보세요.",
@@ -107,20 +107,23 @@
   "tripCta": {
     "city": {
       "label": "오키나와",
-      "url": "https://kr.trip.com/hotels/province/jp-okinawa-prefecture.html"
+      "url": "https://kr.trip.com/hotels/province/jp-okinawa-prefecture.html",
+      "catchfrogKey": "okinawa"
     },
     "areas": [
       {
         "tripAreaKey": "naha",
         "label": "나하",
         "slug": "naha",
-        "id": "92573"
+        "id": "92573",
+        "catchfrogKey": "naha"
       },
       {
         "tripAreaKey": "central-resort",
         "label": "오키나와 중부",
         "slug": "nakagami-district",
-        "id": "111892"
+        "id": "111892",
+        "catchfrogKey": "nakagami"
       }
     ]
   }

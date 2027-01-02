@@ -92,26 +92,28 @@ function tripLink(guide, hotel) {
   }
   return params.length ? `${base}?${params.join('&')}` : base;
 }
-/* 2027-01-01 — 지역 비교 가이드용 트립닷컴 제휴 단추. 가이드 데이터의 tripCta(도시 목록 URL·동네 key)로 링크를 만든다.
-   도시·동네 모두 affiliate.baseUrl({citySlug}/{cityId}) 또는 데이터에 직접 적은 url을 쓰고,
-   trip_sub1은 기존 가이드와 같은 `staypick-<페이지 slug>-<동네 key>` 형식으로 유입을 구분한다. */
-function compareTripUrl(guide, entry, subKey) {
-  const base = entry.url
-    ? entry.url
-    : affiliate.baseUrl.replace('{citySlug}', entry.slug).replace('{cityId}', entry.id);
-  const params = [];
-  if (affiliate.allianceId && affiliate.sid) {
-    params.push(`Allianceid=${encodeURIComponent(affiliate.allianceId)}`);
-    params.push(`SID=${encodeURIComponent(affiliate.sid)}`);
-    if (affiliate.ouid) params.push(`ouid=${encodeURIComponent(affiliate.ouid)}`);
-    params.push(`trip_sub1=${encodeURIComponent(`${affiliate.subIdPrefix || 'staypick'}-${guide.slug}-${subKey}`)}`);
-  }
-  return params.length ? `${base}?${params.join('&')}` : base;
+/* 2027-01-02 — 지역 비교 가이드 제휴 단추를 캐치프로그 클럽(go.catchfrog.club) 링크로 교체.
+   기존 트립닷컴 단추 1자리(동네·도시)마다 아고다 · 트립닷컴 · 캐치프로그 eSIM 3개 단추를 나란히 둔다.
+   링크는 data/affiliate.json 의 catchfrog.destinations(동네·도시별) 와 catchfrog.esim(일본) 에서 가져오고,
+   페이지 데이터의 tripCta 도시·동네에 적은 catchfrogKey 로 그 목적지를 고른다(동네에 없으면 도시 key 사용).
+   단추마다 data-cta(동네·도시 key) · data-provider(agoda|trip|catchfrog) 로 위치와 제휴사를 구분한다. */
+function compareCatchfrogDest(guide, entry) {
+  const cf = affiliate.catchfrog || {};
+  const key = (entry && entry.catchfrogKey) || (guide.tripCta && guide.tripCta.city && guide.tripCta.city.catchfrogKey);
+  return key && cf.destinations ? cf.destinations[key] : null;
 }
-function compareCta(guide, entry, subKey, label) {
-  if (!entry) return '';
-  const href = compareTripUrl(guide, entry, subKey);
-  return `<a class="cta" href="${esc(href)}" target="_blank" rel="sponsored nofollow noopener">트립닷컴에서 ${esc(label)} 숙소 확인하기</a>`;
+function compareCtaGroup(guide, entry, subKey, label) {
+  const dest = compareCatchfrogDest(guide, entry);
+  if (!dest) return '';
+  const cf = affiliate.catchfrog || {};
+  const esim = (cf.esim || {}).japan;
+  const btn = (provider, cls, href, text) =>
+    `<a class="cta ${cls}" data-provider="${provider}" data-cta="${esc(subKey)}" href="${esc(href)}" target="_blank" rel="sponsored nofollow noopener">${esc(text)}</a>`;
+  const items = [];
+  if (dest.agoda) items.push(btn('agoda', 'cta-agoda', dest.agoda, `아고다에서 ${label} 숙소 보기`));
+  if (dest.trip) items.push(btn('trip', 'cta-trip', dest.trip, `트립닷컴에서 ${label} 숙소 보기`));
+  if (esim) items.push(btn('catchfrog', 'cta-esim', esim, '캐치프로그 일본 eSIM 보기'));
+  return items.join('');
 }
 function compareAreaEntry(guide, area) {
   const tc = guide.tripCta || {};
@@ -633,7 +635,7 @@ function compareSummary(guide) {
     .map((p, i) => {
       const area = areas[i];
       const cta = area
-        ? `\n        <div class="hotel-cta">${compareCta(guide, compareAreaEntry(guide, area), area.tripAreaKey, area.label)}</div>`
+        ? `\n        <div class="hotel-cta cta-set" data-area="${esc(area.tripAreaKey)}">${compareCtaGroup(guide, compareAreaEntry(guide, area), area.tripAreaKey, area.label)}</div>`
         : '';
       return `<li class="pick">
         <span class="pick-label">${esc(p.label)}</span>
@@ -642,12 +644,15 @@ function compareSummary(guide) {
       </li>`;
     })
     .join('');
-  /* pick 카드가 없는 글은 요약문 아래에 동네별 단추를 나란히 둔다 */
+  /* pick 카드가 없는 글은 요약문 아래에 동네별 단추 묶음(아고다·트립닷컴·캐치프로그 eSIM)을 나란히 둔다 */
   const areaRow =
     !picks.length && areas.length
-      ? `\n    <div class="hotel-cta">${areas
-          .map((a) => compareCta(guide, compareAreaEntry(guide, a), a.tripAreaKey, a.label))
-          .join('')}</div>`
+      ? areas
+          .map(
+            (a) =>
+              `\n    <div class="hotel-cta cta-set" data-area="${esc(a.tripAreaKey)}">${compareCtaGroup(guide, compareAreaEntry(guide, a), a.tripAreaKey, a.label)}</div>`
+          )
+          .join('')
       : '';
   const body = picks.length ? `<ul class="pick-list">${items}</ul>` : `${lead}${areaRow}`;
   const disclosureNote =
@@ -663,8 +668,8 @@ function compareSummary(guide) {
 function compareMidCta(guide) {
   const tc = guide.tripCta;
   if (!tc || !tc.city || (tc.areas && tc.areas.length)) return '';
-  return `<section class="compare-cta" aria-label="트립닷컴 숙소 검색">
-    <div class="hotel-cta">${compareCta(guide, tc.city, 'criteria-mid', tc.city.label)}</div>
+  return `<section class="compare-cta" aria-label="제휴 숙소·eSIM 바로가기">
+    <div class="hotel-cta cta-set" data-area="criteria-mid">${compareCtaGroup(guide, tc.city, 'criteria-mid', tc.city.label)}</div>
     <p class="summary-foot small muted">${esc(site.disclosure)}</p>
   </section>`;
 }
@@ -674,8 +679,8 @@ function compareEndCta(guide) {
   const tc = guide.tripCta;
   if (!tc || !tc.city) return '';
   const subKey = tc.areas && tc.areas.length ? 'city' : 'criteria-end';
-  return `<section class="compare-cta" aria-label="트립닷컴 숙소 검색">
-    <div class="hotel-cta">${compareCta(guide, tc.city, subKey, tc.city.label)}</div>
+  return `<section class="compare-cta" aria-label="제휴 숙소·eSIM 바로가기">
+    <div class="hotel-cta cta-set" data-area="${esc(subKey)}">${compareCtaGroup(guide, tc.city, subKey, tc.city.label)}</div>
   </section>`;
 }
 
